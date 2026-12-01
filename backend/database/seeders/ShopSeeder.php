@@ -5,7 +5,7 @@ namespace Database\Seeders;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
-class FruitStoreSeeder extends Seeder
+class ShopSeeder extends Seeder
 {
     public function run(): void
     {
@@ -86,3 +86,4 @@ class FruitStoreSeeder extends Seeder
         }
     }
 }
+

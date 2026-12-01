@@ -54,3 +54,5 @@ php artisan migrate --seed
 
 Seeder tạo 10 danh mục (3 danh mục cha và 7 danh mục con), 10 sản phẩm được gắn vào danh mục con, cùng 5 thương hiệu. MySQL schema là `maivanan_thltw` trên `127.0.0.1:3306`.
 
+Mã nguồn cấu trúc nằm trong `backend/database/migrations/`; dữ liệu mẫu được gọi qua `backend/database/seeders/DatabaseSeeder.php` và `ShopSeeder.php`. Các factory cho danh mục, thương hiệu, sản phẩm, đơn hàng và khuyến mãi nằm trong `backend/database/factories/`. Không lưu bản dump SQL trong repository.
+
