@@ -5,7 +5,7 @@ Database được triển khai bằng Laravel migrations trên MySQL, theo danh 
 ## Bảng
 
 - Tài khoản và phân quyền: `users` (thêm `phone`, `address`, `role`, `status`).
-- Danh mục hàng hóa: `categories`, `brands`, `products`, `product_images`.
+- Danh mục hàng hóa: `categories` (tự liên kết cha/con qua `parent_id`), `brands`, `products`, `product_images`.
 - Giỏ hàng và khuyến mãi: `carts`, `cart_items`, `promotions`, `promotion_products`.
 - Bán hàng: `orders`, `order_items`, `order_status_histories`.
 - Nội dung website: `post_categories`, `posts`, `pages`, `menus`, `menu_items`, `banners`, `site_settings`.
@@ -16,6 +16,7 @@ Database được triển khai bằng Laravel migrations trên MySQL, theo danh 
 ```mermaid
 erDiagram
     CATEGORIES ||--o{ PRODUCTS : contains
+    CATEGORIES ||--o{ CATEGORIES : parent_child
     BRANDS ||--o{ PRODUCTS : labels
     PRODUCTS ||--o{ PRODUCT_IMAGES : has
     USERS ||--o{ ORDERS : places
@@ -51,5 +52,5 @@ Từ thư mục `backend/` chạy:
 php artisan migrate --seed
 ```
 
-Seeder tạo danh mục trái cây Việt Nam/nhập khẩu/theo mùa, thương hiệu mẫu và bốn sản phẩm mẫu. MySQL schema là `maivanan_thltw` trên `127.0.0.1:3306`.
+Seeder tạo 10 danh mục (3 danh mục cha và 7 danh mục con), 10 sản phẩm được gắn vào danh mục con, cùng 5 thương hiệu. MySQL schema là `maivanan_thltw` trên `127.0.0.1:3306`.
 
