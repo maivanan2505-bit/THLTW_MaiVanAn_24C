@@ -1,6 +1,6 @@
 # Thiết kế database cửa hàng trái cây
 
-Database được triển khai bằng Laravel migrations trên SQLite, theo danh sách chức năng trong đề cương. Phần này tạo cấu trúc và dữ liệu mẫu; chưa triển khai giao diện hoặc logic xử lý đơn hàng.
+Database được triển khai bằng Laravel migrations trên MySQL, theo danh sách chức năng trong đề cương. Phần này tạo cấu trúc và dữ liệu mẫu; chưa triển khai giao diện hoặc logic xử lý đơn hàng.
 
 ## Bảng
 
@@ -51,4 +51,5 @@ Từ thư mục `backend/` chạy:
 php artisan migrate --seed
 ```
 
-Seeder tạo danh mục trái cây Việt Nam/nhập khẩu/theo mùa, thương hiệu mẫu và bốn sản phẩm mẫu. SQLite nằm tại `backend/database/database.sqlite`.
+Seeder tạo danh mục trái cây Việt Nam/nhập khẩu/theo mùa, thương hiệu mẫu và bốn sản phẩm mẫu. MySQL schema là `maivanan_thltw` trên `127.0.0.1:3306`.
+
