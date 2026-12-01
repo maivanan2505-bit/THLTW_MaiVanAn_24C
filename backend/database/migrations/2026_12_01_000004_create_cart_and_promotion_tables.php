@@ -8,22 +8,50 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('carts', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
-            $table->string('session_id')->nullable()->index();
-            $table->string('status', 30)->default('active')->index();
-            $table->timestamps();
-        });
+        if (! Schema::hasTable('carts')) {
+            Schema::create('carts', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
+                $table->string('session_id')->nullable()->index();
+                $table->string('status', 30)->default('active')->index();
+                $table->timestamps();
+            });
+        }
 
-        Schema::create('cart_items', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('cart_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('product_id')->constrained()->restrictOnDelete();
-            $table->unsignedInteger('quantity')->default(1);
-            $table->timestamps();
-            $table->unique(['cart_id', 'product_id']);
-        });
+        $cartItemsAlreadyExisted = Schema::hasTable('cart_items');
+
+        if (! $cartItemsAlreadyExisted) {
+            Schema::create('cart_items', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('cart_id')->constrained()->cascadeOnDelete();
+                $table->foreignId('product_id')->constrained()->restrictOnDelete();
+                $table->unsignedInteger('quantity')->default(1);
+                $table->timestamps();
+                $table->unique(['cart_id', 'product_id']);
+            });
+        } else {
+            $foreignKeys = Schema::getForeignKeys('cart_items');
+            $hasCartForeignKey = collect($foreignKeys)->contains(fn (array $key) => $key['columns'] === ['cart_id']);
+            $hasProductForeignKey = collect($foreignKeys)->contains(fn (array $key) => $key['columns'] === ['product_id']);
+
+            if (! $hasCartForeignKey) {
+                Schema::table('cart_items', function (Blueprint $table) {
+                    $table->foreign('cart_id')->references('id')->on('carts')->cascadeOnDelete();
+                });
+            }
+
+            if (! $hasProductForeignKey) {
+                Schema::table('cart_items', function (Blueprint $table) {
+                    $table->foreign('product_id')->references('id')->on('products')->restrictOnDelete();
+                });
+            }
+
+            if (! Schema::hasIndex('cart_items', ['cart_id', 'product_id'], 'unique')) {
+                Schema::table('cart_items', function (Blueprint $table) {
+                    $table->unique(['cart_id', 'product_id']);
+                });
+            }
+        }
 
         Schema::create('promotions', function (Blueprint $table) {
             $table->id();
