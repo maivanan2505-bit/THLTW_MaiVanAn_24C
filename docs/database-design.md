@@ -1,15 +1,15 @@
 # Thiết kế database cửa hàng trái cây
 
-Đây là bản thiết kế dữ liệu theo đề cương; chưa tạo migration nghiệp vụ hoặc trang web.
+Database được triển khai bằng Laravel migrations trên SQLite, theo danh sách chức năng trong đề cương. Phần này tạo cấu trúc và dữ liệu mẫu; chưa triển khai giao diện hoặc logic xử lý đơn hàng.
 
-## Nhóm bảng đề xuất
+## Bảng
 
-- Tài khoản: `users` (Laravel; phân biệt admin/thành viên, trạng thái, điện thoại, địa chỉ).
-- Danh mục và hàng hóa: `categories`, `brands`, `products`, `product_images`.
-- Mua sắm: `carts`, `cart_items`, `promotions`, `promotion_products`.
-- Đơn hàng: `orders`, `order_items`, `order_status_histories`.
-- Bài viết và nội dung: `post_categories`, `posts`, `pages`, `menus`, `menu_items`, `banners`.
-- Vận hành: `contact_messages`, `site_settings`, `stock_documents`, `stock_document_items`.
+- Tài khoản và phân quyền: `users` (thêm `phone`, `address`, `role`, `status`).
+- Danh mục hàng hóa: `categories`, `brands`, `products`, `product_images`.
+- Giỏ hàng và khuyến mãi: `carts`, `cart_items`, `promotions`, `promotion_products`.
+- Bán hàng: `orders`, `order_items`, `order_status_histories`.
+- Nội dung website: `post_categories`, `posts`, `pages`, `menus`, `menu_items`, `banners`, `site_settings`.
+- Liên hệ và kho: `contact_messages`, `stock_documents`, `stock_document_items`.
 
 ## Quan hệ chính
 
@@ -25,18 +25,30 @@ erDiagram
     CARTS ||--|{ CART_ITEMS : contains
     PRODUCTS ||--o{ CART_ITEMS : selected
     PROMOTIONS }o--o{ PRODUCTS : applies_to
+    PROMOTIONS ||--o{ ORDERS : used_by
     ORDERS ||--o{ ORDER_STATUS_HISTORIES : records
-    PRODUCTS ||--o{ STOCK_DOCUMENT_ITEMS : moves
+    POST_CATEGORIES ||--o{ POSTS : groups
+    MENUS ||--|{ MENU_ITEMS : contains
     STOCK_DOCUMENTS ||--|{ STOCK_DOCUMENT_ITEMS : contains
+    PRODUCTS ||--o{ STOCK_DOCUMENT_ITEMS : moves
 ```
-
-Order items cần lưu snapshot-ը՝ ապրանքի անունը, SKU, đơn vị, đơn giá và số lượng tại thời điểm đặt hàng; không phụ thuộc tên/giá hiện tại của sản phẩm. Tồn kho cần được thay đổi trong giao dịch database khi xác nhận/hủy đơn hoặc ghi phiếu nhập/xuất.
 
 ## Quy tắc dữ liệu
 
-- Giá tiền dùng `DECIMAL(12,2)`; số lượng tồn là số nguyên không âm; đơn vị hàng có thể là kg, hộp, quả hoặc túi.
-- Mã đơn, SKU, slug và mã khuyến mãi cần duy nhất.
-- Đơn hàng guest có thể không gắn `user_id`, nhưng phải lưu thông tin giao nhận tại thời điểm đặt.
-- Không xóa cứng sản phẩm đã xuất hiện trong đơn; giữ snapshot và dùng trạng thái ẩn/ngừng bán.
-- Phiếu kho lưu loại nhập/xuất, lý do, người lập và từng sản phẩm/số lượng/giá vốn.
+- Giá và tiền dùng `DECIMAL(12,2)`; tồn kho và số lượng là số nguyên không âm.
+- SKU, slug, mã đơn, mã khuyến mãi và khóa cấu hình duy nhất.
+- Giỏ hàng hỗ trợ cả tài khoản và khách vãng lai qua `session_id`.
+- Đơn khách vãng lai lưu tên, điện thoại và địa chỉ giao hàng ngay trên đơn.
+- `order_items` lưu ảnh chụp tên, SKU, đơn vị và giá tại thời điểm mua để lịch sử không đổi khi sản phẩm được sửa.
+- Sản phẩm đã có trong đơn không bị xóa dây chuyền; đơn giữ lại dữ liệu chụp và liên kết sản phẩm được đặt null.
+- Phiếu kho lưu chiều nhập/xuất, lý do, người lập và từng mặt hàng/số lượng/giá vốn.
 
+## Tạo database
+
+Từ thư mục `backend/` chạy:
+
+```powershell
+php artisan migrate --seed
+```
+
+Seeder tạo danh mục trái cây Việt Nam/nhập khẩu/theo mùa, thương hiệu mẫu và bốn sản phẩm mẫu. SQLite nằm tại `backend/database/database.sqlite`.
