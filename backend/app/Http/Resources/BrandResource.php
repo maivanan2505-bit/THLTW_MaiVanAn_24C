@@ -18,6 +18,10 @@ class BrandResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'slug' => $this->slug,
+            'description' => $this->description,
+            'logo_path' => $this->logo_path,
+            'is_active' => $this->is_active,
+            'products_count' => $this->whenCounted('products'),
         ];
     }
 }

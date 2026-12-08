@@ -18,6 +18,11 @@ class CategoryResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'slug' => $this->slug,
+            'description' => $this->description,
+            'image_path' => $this->image_path,
+            'is_active' => $this->is_active,
+            'sort_order' => $this->sort_order,
+            'parent_id' => $this->parent_id,
             'children' => self::collection($this->whenLoaded('children')),
         ];
     }
