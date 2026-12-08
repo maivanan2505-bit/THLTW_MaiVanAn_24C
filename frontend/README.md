@@ -1,10 +1,7 @@
 # Frontend
 
-Thư mục chuẩn bị cho giao diện cửa hàng và khu vực quản trị. Chưa cài framework frontend và chưa tạo trang.
+Thư mục này được dành sẵn cho ứng dụng giao diện riêng trong tương lai.
 
-- `src/pages/store/`: các trang dành cho khách và thành viên.
-- `src/pages/admin/`: các trang quản trị.
-- `src/components/`: thành phần giao diện dùng chung.
-- `src/services/`: nơi kết nối API backend.
+Hiện chưa cài framework frontend và chưa có trang giao diện. Các thư mục `src/pages/store`, `src/pages/admin`, `src/components` và `src/services` mới là vị trí dự kiến để đặt mã nguồn sau này.
 
-Giao diện Blade/Vite mặc định của Laravel vẫn nằm trong `backend/resources/`.
+Trong lúc chưa tạo frontend riêng, phần giao diện mặc định của Laravel nằm tại `../backend/resources/` và tài nguyên Vite nằm tại `../backend/resources/js` cùng `../backend/resources/css`.
