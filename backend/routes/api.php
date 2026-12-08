@@ -15,7 +15,7 @@ Route::get('/brands', [BrandController::class, 'index']);
 Route::get('/products', [ProductController::class, 'index']);
 Route::post('/admin/login', [AdminAuthController::class, 'login']);
 
-Route::prefix('admin')->middleware(['auth:sanctum', \App\Http\Middleware\EnsureUserIsAdmin::class])->group(function () {
+Route::prefix('admin')->middleware(['auth:sanctum', 'can:access-admin'])->group(function () {
     Route::post('/logout', [AdminAuthController::class, 'logout']);
     Route::apiResource('categories', AdminCategoryController::class);
     Route::apiResource('brands', AdminBrandController::class);
