@@ -3,8 +3,7 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\StoreBrandRequest;
-use App\Http\Requests\UpdateBrandRequest;
+use App\Http\Requests\BrandRequest;
 use App\Http\Resources\BrandResource;
 use App\Models\Brand;
 use Illuminate\Http\Request;
@@ -26,7 +25,7 @@ class BrandController extends Controller
         return BrandResource::collection($brands);
     }
 
-    public function store(StoreBrandRequest $request): JsonResource
+    public function store(BrandRequest $request): JsonResource
     {
         return new BrandResource(Brand::create($request->validated()));
     }
@@ -36,7 +35,7 @@ class BrandController extends Controller
         return new BrandResource($brand->loadCount('products'));
     }
 
-    public function update(UpdateBrandRequest $request, Brand $brand): JsonResource
+    public function update(BrandRequest $request, Brand $brand): JsonResource
     {
         $brand->update($request->validated());
 

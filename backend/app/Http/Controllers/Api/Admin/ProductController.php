@@ -3,8 +3,7 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\StoreProductRequest;
-use App\Http\Requests\UpdateProductRequest;
+use App\Http\Requests\ProductRequest;
 use App\Http\Resources\ProductResource;
 use App\Models\Product;
 use Illuminate\Http\Request;
@@ -28,7 +27,7 @@ class ProductController extends Controller
         return ProductResource::collection($products);
     }
 
-    public function store(StoreProductRequest $request): JsonResource
+    public function store(ProductRequest $request): JsonResource
     {
         return new ProductResource(Product::create($request->validated())->load(['category', 'brand']));
     }
@@ -38,7 +37,7 @@ class ProductController extends Controller
         return new ProductResource($product->load(['category', 'brand']));
     }
 
-    public function update(UpdateProductRequest $request, Product $product): JsonResource
+    public function update(ProductRequest $request, Product $product): JsonResource
     {
         $product->update($request->validated());
 

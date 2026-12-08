@@ -3,8 +3,7 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\StoreCategoryRequest;
-use App\Http\Requests\UpdateCategoryRequest;
+use App\Http\Requests\CategoryRequest;
 use App\Http\Resources\CategoryResource;
 use App\Models\Category;
 use Illuminate\Http\Request;
@@ -26,7 +25,7 @@ class CategoryController extends Controller
         return CategoryResource::collection($categories);
     }
 
-    public function store(StoreCategoryRequest $request): JsonResource
+    public function store(CategoryRequest $request): JsonResource
     {
         return new CategoryResource(Category::create($request->validated()));
     }
@@ -36,7 +35,7 @@ class CategoryController extends Controller
         return new CategoryResource($category->load('children'));
     }
 
-    public function update(UpdateCategoryRequest $request, Category $category): JsonResource
+    public function update(CategoryRequest $request, Category $category): JsonResource
     {
         $category->update($request->validated());
 
