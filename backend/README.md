@@ -5,8 +5,8 @@ Laravel 12 API dùng MySQL `maivanan_thltw`.
 ## Thư mục chính
 
 - `app/Http/Controllers/Api/`: API công khai.
-- `app/Http/Controllers/Admin/`: API quản trị.
-- `app/Http/Requests/Admin/`: kiểm tra dữ liệu đầu vào cho thao tác quản trị.
+- `app/Http/Controllers/Api/Admin/`: API quản trị.
+- `app/Http/Requests/Api/Admin/`: kiểm tra dữ liệu đầu vào cho thao tác quản trị.
 - `app/Http/Resources/`: định dạng JSON trả về.
 - `app/Models/`: model Eloquent.
 - `database/migrations/`: cấu trúc database.
