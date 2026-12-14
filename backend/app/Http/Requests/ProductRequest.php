@@ -34,12 +34,27 @@ class ProductRequest extends FormRequest
             'sku' => array_merge($updating ? ['sometimes', 'required'] : ['required'], ['string', 'max:255', $sku]),
             'description' => $updating ? ['sometimes', 'nullable', 'string'] : ['nullable', 'string'],
             'price' => $updating ? ['sometimes', 'required', 'numeric', 'gt:0', 'decimal:0,2'] : ['required', 'numeric', 'gt:0', 'decimal:0,2'],
-            'sale_price' => $updating ? ['sometimes', 'nullable', 'numeric', 'gt:0', 'lte:price', 'decimal:0,2'] : ['nullable', 'numeric', 'gt:0', 'lte:price', 'decimal:0,2'],
+            'sale_price' => ['sometimes', 'nullable', 'numeric', 'gt:0', 'decimal:0,2'],
             'stock' => ['sometimes', 'integer', 'min:0'],
             'unit' => $updating ? ['sometimes', 'required', 'string', 'max:30'] : ['sometimes', 'required', 'string', 'max:30'],
             'origin' => $updating ? ['sometimes', 'nullable', 'string', 'max:120'] : ['nullable', 'string', 'max:120'],
             'is_active' => ['sometimes', 'boolean'],
             'is_featured' => ['sometimes', 'boolean'],
         ];
+    }
+
+    public function withValidator($validator): void
+    {
+        $validator->after(function ($validator): void {
+            $product = $this->route('product');
+            $storedPrice = $product instanceof Product ? $product->price : null;
+            $storedSalePrice = $product instanceof Product ? $product->sale_price : null;
+            $price = $this->input('price', $storedPrice);
+            $salePrice = $this->input('sale_price', $storedSalePrice);
+
+            if ($price !== null && $salePrice !== null && is_numeric($price) && is_numeric($salePrice) && (float) $salePrice > (float) $price) {
+                $validator->errors()->add('sale_price', 'Giá khuyến mãi phải nhỏ hơn hoặc bằng giá gốc.');
+            }
+        });
     }
 }
