@@ -23,6 +23,7 @@ class ProductResource extends JsonResource
             'sale_price' => $this->sale_price,
             'unit' => $this->unit,
             'stock' => $this->stock,
+            'deleted_at' => $this->deleted_at?->toISOString(),
             'category' => CategoryResource::make($this->whenLoaded('category')),
             'brand' => BrandResource::make($this->whenLoaded('brand')),
         ];

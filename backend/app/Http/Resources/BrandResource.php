@@ -22,6 +22,7 @@ class BrandResource extends JsonResource
             'logo_path' => $this->logo_path,
             'is_active' => $this->is_active,
             'products_count' => $this->whenCounted('products'),
+            'deleted_at' => $this->deleted_at?->toISOString(),
         ];
     }
 }

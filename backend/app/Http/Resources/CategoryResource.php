@@ -23,6 +23,7 @@ class CategoryResource extends JsonResource
             'is_active' => $this->is_active,
             'sort_order' => $this->sort_order,
             'parent_id' => $this->parent_id,
+            'deleted_at' => $this->deleted_at?->toISOString(),
             'children' => self::collection($this->whenLoaded('children')),
         ];
     }

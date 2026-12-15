@@ -1,23 +1,78 @@
 <?php
 
-use App\Http\Controllers\Api\BrandController;
-use App\Http\Controllers\Api\CategoryController;
-use App\Http\Controllers\Api\ProductController;
+use App\Http\Controllers\Api\Admin\AuthController as AdminAuthController;
 use App\Http\Controllers\Api\Admin\BrandController as AdminBrandController;
 use App\Http\Controllers\Api\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Api\Admin\ProductController as AdminProductController;
-use App\Http\Controllers\Api\Admin\AuthController as AdminAuthController;
+use App\Http\Controllers\Api\BrandController;
+use App\Http\Controllers\Api\CategoryController;
+use App\Http\Controllers\Api\ProductController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/categories', [CategoryController::class, 'index']);
-Route::get('/categories/{slug}', [CategoryController::class, 'show']);
-Route::get('/brands', [BrandController::class, 'index']);
-Route::get('/products', [ProductController::class, 'index']);
-Route::post('/admin/login', [AdminAuthController::class, 'login']);
+// API công khai
+Route::get('categories', [CategoryController::class, 'index']);
+Route::get('categories/{slug}', [CategoryController::class, 'show']);
+Route::get('brands', [BrandController::class, 'index']);
+Route::get('products', [ProductController::class, 'index']);
 
-Route::prefix('admin')->middleware(['auth:sanctum', 'can:access-admin'])->group(function () {
-    Route::post('/logout', [AdminAuthController::class, 'logout']);
-    Route::apiResource('categories', AdminCategoryController::class);
-    Route::apiResource('brands', AdminBrandController::class);
-    Route::apiResource('products', AdminProductController::class);
+// Đăng nhập quản trị
+Route::post('admin/login', [AdminAuthController::class, 'login']);
+
+// Các route quản trị cần token và quyền admin
+Route::middleware(['auth:sanctum', 'can:access-admin'])->group(function () {
+    Route::post('admin/logout', [AdminAuthController::class, 'logout']);
+
+    Route::prefix('admin/categories')->group(function () {
+        Route::get('trashed', [AdminCategoryController::class, 'trashed'])
+            ->name('admin.categories.trashed');
+        Route::patch('{category}/restore', [AdminCategoryController::class, 'restore'])
+            ->whereNumber('category')
+            ->name('admin.categories.restore');
+        Route::delete('{category}/force', [AdminCategoryController::class, 'forceDestroy'])
+            ->whereNumber('category')
+            ->name('admin.categories.force-destroy');
+
+        Route::get('/', [AdminCategoryController::class, 'index']);
+        Route::post('/', [AdminCategoryController::class, 'store']);
+        Route::get('{category}', [AdminCategoryController::class, 'show'])->whereNumber('category');
+        Route::put('{category}', [AdminCategoryController::class, 'update'])->whereNumber('category');
+        Route::patch('{category}', [AdminCategoryController::class, 'update'])->whereNumber('category');
+        Route::delete('{category}', [AdminCategoryController::class, 'destroy'])->whereNumber('category');
+    });
+
+    Route::prefix('admin/brands')->group(function () {
+        Route::get('trashed', [AdminBrandController::class, 'trashed'])
+            ->name('admin.brands.trashed');
+        Route::patch('{brand}/restore', [AdminBrandController::class, 'restore'])
+            ->whereNumber('brand')
+            ->name('admin.brands.restore');
+        Route::delete('{brand}/force', [AdminBrandController::class, 'forceDestroy'])
+            ->whereNumber('brand')
+            ->name('admin.brands.force-destroy');
+
+        Route::get('/', [AdminBrandController::class, 'index']);
+        Route::post('/', [AdminBrandController::class, 'store']);
+        Route::get('{brand}', [AdminBrandController::class, 'show'])->whereNumber('brand');
+        Route::put('{brand}', [AdminBrandController::class, 'update'])->whereNumber('brand');
+        Route::patch('{brand}', [AdminBrandController::class, 'update'])->whereNumber('brand');
+        Route::delete('{brand}', [AdminBrandController::class, 'destroy'])->whereNumber('brand');
+    });
+
+    Route::prefix('admin/products')->group(function () {
+        Route::get('trashed', [AdminProductController::class, 'trashed'])
+            ->name('admin.products.trashed');
+        Route::patch('{product}/restore', [AdminProductController::class, 'restore'])
+            ->whereNumber('product')
+            ->name('admin.products.restore');
+        Route::delete('{product}/force', [AdminProductController::class, 'forceDestroy'])
+            ->whereNumber('product')
+            ->name('admin.products.force-destroy');
+
+        Route::get('/', [AdminProductController::class, 'index']);
+        Route::post('/', [AdminProductController::class, 'store']);
+        Route::get('{product}', [AdminProductController::class, 'show'])->whereNumber('product');
+        Route::put('{product}', [AdminProductController::class, 'update'])->whereNumber('product');
+        Route::patch('{product}', [AdminProductController::class, 'update'])->whereNumber('product');
+        Route::delete('{product}', [AdminProductController::class, 'destroy'])->whereNumber('product');
+    });
 });
