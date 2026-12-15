@@ -1,7 +1,5 @@
 # Frontend
 
-Thư mục này được dành sẵn cho ứng dụng giao diện riêng trong tương lai.
+Giao diện demo quản trị hiện nằm trong Laravel Blade tại `../backend/resources/views/admin-demo.blade.php`, có thể mở ở `/` hoặc `/admin-demo` sau khi chạy backend.
 
-Hiện chưa cài framework frontend và chưa có trang giao diện. Các thư mục `src/pages/store`, `src/pages/admin`, `src/components` và `src/services` mới là vị trí dự kiến để đặt mã nguồn sau này.
-
-Trong lúc chưa tạo frontend riêng, phần giao diện mặc định của Laravel nằm tại `../backend/resources/` và tài nguyên Vite nằm tại `../backend/resources/js` cùng `../backend/resources/css`.
+Trang demo tải danh mục, thương hiệu và sản phẩm từ API công khai của Laravel và chỉ dùng để xem dữ liệu. Thư mục này vẫn được dành cho ứng dụng frontend riêng nếu dự án cần bổ sung sau này.
