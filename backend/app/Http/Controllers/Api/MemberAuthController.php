@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\RegisterRequest;
+use App\Http\Requests\UpdateMemberRequest;
 use App\Http\Resources\MemberResource;
 use App\Models\Member;
 use Illuminate\Http\JsonResponse;
@@ -55,6 +56,14 @@ class MemberAuthController extends Controller
         $request->user()->currentAccessToken()->delete();
 
         return response()->json(['message' => 'Đã đăng xuất.']);
+    }
+
+    public function update(UpdateMemberRequest $request): MemberResource
+    {
+        $member = $request->user();
+        $member->update($request->validated());
+
+        return new MemberResource($member->refresh());
     }
 
     public function me(Request $request): MemberResource

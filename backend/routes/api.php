@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\Admin\BrandController as AdminBrandController;
 use App\Http\Controllers\Api\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Api\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Api\MemberAuthController;
+use App\Http\Controllers\Api\MemberPasswordController;
 use App\Http\Controllers\Api\BrandController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\ProductController;
@@ -18,6 +19,9 @@ Route::prefix('auth')->group(function () {
     Route::middleware(['auth:sanctum', 'user.type:member'])->group(function () {
         Route::post('logout', [MemberAuthController::class, 'logout']);
         Route::get('me', [MemberAuthController::class, 'me']);
+        Route::patch('me', [MemberAuthController::class, 'update']);
+        Route::post('password/otp', [MemberPasswordController::class, 'sendOtp'])->middleware('throttle:3,1');
+        Route::put('password', [MemberPasswordController::class, 'update'])->middleware('throttle:5,1');
     });
 });
 // API công khai
