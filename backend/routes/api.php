@@ -4,11 +4,22 @@ use App\Http\Controllers\Api\Admin\AuthController as AdminAuthController;
 use App\Http\Controllers\Api\Admin\BrandController as AdminBrandController;
 use App\Http\Controllers\Api\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Api\Admin\ProductController as AdminProductController;
+use App\Http\Controllers\Api\MemberAuthController;
 use App\Http\Controllers\Api\BrandController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\ProductController;
 use Illuminate\Support\Facades\Route;
 
+// Xác thực thành viên
+Route::prefix('auth')->group(function () {
+    Route::post('register', [MemberAuthController::class, 'register']);
+    Route::post('login', [MemberAuthController::class, 'login'])->middleware('throttle:5,1');
+
+    Route::middleware(['auth:sanctum', 'user.type:member'])->group(function () {
+        Route::post('logout', [MemberAuthController::class, 'logout']);
+        Route::get('me', [MemberAuthController::class, 'me']);
+    });
+});
 // API công khai
 Route::get('categories', [CategoryController::class, 'index']);
 Route::get('categories/{slug}', [CategoryController::class, 'show']);
