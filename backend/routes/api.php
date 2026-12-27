@@ -27,11 +27,13 @@ Route::get('brands', [BrandController::class, 'index']);
 Route::get('products', [ProductController::class, 'index']);
 
 // Đăng nhập quản trị
-Route::post('admin/login', [AdminAuthController::class, 'login']);
+Route::post('admin/login', [AdminAuthController::class, 'login'])->middleware('throttle:5,1');
 
 // Các route quản trị cần token và quyền admin
-Route::middleware(['auth:sanctum', 'can:access-admin'])->group(function () {
+Route::middleware(['auth:sanctum', 'user.type:admin'])->group(function () {
     Route::post('admin/logout', [AdminAuthController::class, 'logout']);
+    Route::get('admin/me', [AdminAuthController::class, 'me']);
+    Route::post('admin/register', [AdminAuthController::class, 'register']);
 
     Route::prefix('admin/categories')->group(function () {
         Route::get('trashed', [AdminCategoryController::class, 'trashed'])

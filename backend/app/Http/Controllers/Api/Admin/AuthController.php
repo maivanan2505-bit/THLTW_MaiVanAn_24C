@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
+use App\Http\Requests\AdminRegisterRequest;
+use App\Http\Resources\AdminResource;
+use App\Models\Admin;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -12,20 +14,28 @@ class AuthController extends Controller
 {
     public function login(Request $request): JsonResponse
     {
-        $credentials = $request->validate([
-            'email' => ['required', 'email'],
+        $data = $request->validate([
+            'username' => ['required', 'string'],
             'password' => ['required', 'string'],
         ]);
 
-        $user = User::where('email', $credentials['email'])->first();
+        $admin = Admin::where('username', $data['username'])->first();
 
-        if (! $user || ! Hash::check($credentials['password'], $user->password) || $user->role !== 'admin' || $user->status !== 'active') {
-            return response()->json(['message' => 'Thông tin đăng nhập không hợp lệ.'], 401);
+        if (! $admin || ! Hash::check($data['password'], $admin->password)) {
+            return response()->json(['message' => 'Tên đăng nhập hoặc mật khẩu không đúng.'], 401);
         }
 
+        if ($admin->status !== 1) {
+            return response()->json(['message' => 'Tài khoản quản trị đã bị vô hiệu hóa.'], 403);
+        }
+
+        $admin->update(['last_login' => now()]);
+
         return response()->json([
-            'token' => $user->createToken('admin-api', ['admin'])->plainTextToken,
-            'user' => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email],
+            'message' => 'Đăng nhập thành công.',
+            'token' => $admin->createToken('admin-token')->plainTextToken,
+            'token_type' => 'Bearer',
+            'admin' => new AdminResource($admin),
         ]);
     }
 
@@ -34,5 +44,19 @@ class AuthController extends Controller
         $request->user()->currentAccessToken()->delete();
 
         return response()->json(['message' => 'Đã đăng xuất.']);
+    }
+
+    public function me(Request $request): AdminResource
+    {
+        return new AdminResource($request->user());
+    }
+
+    public function register(AdminRegisterRequest $request): JsonResponse
+    {
+        $admin = Admin::create($request->validated());
+
+        return (new AdminResource($admin->refresh()))->additional([
+            'message' => 'Tạo tài khoản quản trị thành công.',
+        ])->response()->setStatusCode(201);
     }
 }
