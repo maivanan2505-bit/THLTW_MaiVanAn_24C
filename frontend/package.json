@@ -4,10 +4,11 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "legacy": "node server.mjs"
+    "dev": "node server.mjs",
+    "build": "node --check server.mjs && node --check src/main.js && node --check src/services/api.js && node --check src/cart.js",
+    "start": "node server.mjs",
+    "next-dev": "next dev",
+    "next-build": "next build"
   },
   "dependencies": {
     "next": "16.1.1",

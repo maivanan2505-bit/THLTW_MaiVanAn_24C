@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { routes } from './src/admin-routes.mjs'
 
 const root = resolve(fileURLToPath(new URL('.', import.meta.url)))
-const port = Number(process.env.PORT || 5173)
+const port = Number(process.env.PORT || 3000)
 const mime = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -32,5 +32,5 @@ createServer(async (request, response) => {
   }
 }).listen(port, '127.0.0.1', () => {
   console.log('Trang cua hang: http://127.0.0.1:' + port)
-  console.log('Trang admin: http://127.0.0.1:' + port + '/admin.html')
+  console.log('Trang admin: http://127.0.0.1:' + port + '/admin')
 })
