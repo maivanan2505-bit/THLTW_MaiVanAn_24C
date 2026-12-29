@@ -1,0 +1,2 @@
+import { PageFrame } from '../../../components/admin/PageFrame'
+export default function Page() { return <PageFrame title="Cai dat cua hang" description="Thong tin co ban va thong tin lien he cua cua hang."><form className="admin-form">{['Ten cua hang', 'Email', 'So dien thoai', 'Dia chi'].map((x) => <label key={x}>{x}<input placeholder={x} /></label>)}<button type="button" className="admin-button">Luu cai dat</button></form></PageFrame> }

@@ -4,8 +4,18 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "node server.mjs",
-    "build": "node --check src/main.js && node --check src/services/api.js && node --check src/cart.js",
-    "preview": "node server.mjs"
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "legacy": "node server.mjs"
+  },
+  "dependencies": {
+    "next": "16.1.1",
+    "react": "19.2.3",
+    "react-dom": "19.2.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.1.18",
+    "tailwindcss": "4.1.18"
   }
 }

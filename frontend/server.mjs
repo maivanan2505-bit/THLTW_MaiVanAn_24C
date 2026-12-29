@@ -30,5 +30,6 @@ createServer(async (request, response) => {
     response.end('Không tìm thấy tệp giao diện.')
   }
 }).listen(port, '127.0.0.1', () => {
-  console.log('Trang quản trị: http://127.0.0.1:' + port)
+  console.log('Trang cua hang: http://127.0.0.1:' + port)
+  console.log('Trang admin: http://127.0.0.1:' + port + '/admin.html')
 })
