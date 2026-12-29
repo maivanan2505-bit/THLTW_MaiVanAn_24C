@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "node server.mjs",
-    "build": "node --check src/main.js && node --check src/services/api.js",
+    "build": "node --check src/main.js && node --check src/services/api.js && node --check src/cart.js",
     "preview": "node server.mjs"
   }
 }

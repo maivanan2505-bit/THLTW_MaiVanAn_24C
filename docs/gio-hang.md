@@ -33,6 +33,8 @@ Cap nhat so luong:
 
 Moi request thay doi tra ve toan bo gio hang. Gia dung de tinh tien la sale_price neu co, neu khong thi la price hien tai. So luong phai tu 1 den 100 moi lan gui va khong duoc vuot ton kho. San pham ngung ban khong the them moi.
 
+Trang gio hang danh cho thanh vien nam tai frontend/cart.html. Trang ho tro dang nhap member, them san pham, tang/giam so luong, chon tung dong, chon tat ca va xoa dong. Phi van chuyen hien tai theo bai giang: 30000 dong, mien phi tu 500000 dong. Nut sang checkout se duoc mo khi trien khai giai doan dat hang.
+
 ## Database va phan quyen
 
 Bang carts da co user_id cho cau truc cu, trong khi dang nhap mua hang hien tai su dung bang members. Migration moi bo sung member_id rieng va rang buoc moi thanh vien co toi da mot gio. Khong can tao lai carts hoac cart_items.
