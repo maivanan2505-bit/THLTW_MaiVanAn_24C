@@ -30,6 +30,7 @@ Route::prefix('auth')->group(function () {
 Route::middleware(['auth:sanctum', 'user.type:member'])->prefix('cart')->group(function () {
     Route::get('/', [CartController::class, 'index']);
     Route::post('items', [CartController::class, 'store']);
+    Route::post('coupon', [CartController::class, 'applyCoupon']);
     Route::put('items/{itemId}', [CartController::class, 'update'])->whereNumber('itemId');
     Route::delete('items/{itemId}', [CartController::class, 'destroyItem'])->whereNumber('itemId');
     Route::delete('/', [CartController::class, 'destroy']);

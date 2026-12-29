@@ -7,6 +7,7 @@ use App\Models\CartItem;
 use App\Models\Category;
 use App\Models\Member;
 use App\Models\Product;
+use App\Models\Promotion;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -109,6 +110,43 @@ class CartApiTest extends TestCase
         $this->withToken($admin->createToken('admin')->plainTextToken)
             ->getJson('/api/cart')
             ->assertForbidden();
+    }
+
+    public function test_member_can_validate_coupon_for_selected_cart_items(): void
+    {
+        $member = $this->createMember('coupon@example.com');
+        $token = $member->createToken('coupon')->plainTextToken;
+        $product = $this->createProduct(stock: 8);
+        $itemId = $this->withToken($token)->postJson('/api/cart/items', [
+            'product_id' => $product->id,
+            'quantity' => 2,
+        ])->assertCreated()->json('data.items.0.id');
+
+        Promotion::create([
+            'code' => 'FRUIT10',
+            'name' => 'Giam 10 phan tram',
+            'discount_type' => 'percent',
+            'discount_value' => 10,
+            'minimum_order_amount' => 0,
+            'maximum_discount_amount' => 10000,
+            'usage_limit' => 10,
+            'usage_count' => 0,
+            'is_active' => true,
+        ]);
+
+        $this->withToken($token)->postJson('/api/cart/coupon', [
+            'code' => 'fruit10',
+            'item_ids' => [$itemId],
+        ])->assertOk()
+            ->assertJsonPath('data.code', 'FRUIT10')
+            ->assertJsonPath('data.subtotal', 58000)
+            ->assertJsonPath('data.discount_amount', 5800)
+            ->assertJsonPath('data.total_after_discount', 52200);
+
+        $this->withToken($token)->postJson('/api/cart/coupon', [
+            'code' => 'MISSING',
+            'item_ids' => [$itemId],
+        ])->assertUnprocessable();
     }
 
     private function createMember(string $email): Member

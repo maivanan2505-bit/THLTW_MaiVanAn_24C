@@ -1,7 +1,7 @@
 import { api, records } from './services/api.js'
 
 const app = document.querySelector('#cart-app')
-const state = { token: localStorage.getItem('thltw_member_token') || '', member: JSON.parse(localStorage.getItem('thltw_member_profile') || 'null'), cart: { id: null, items: [], total_quantity: 0, total_amount: 0 }, products: [], selected: new Set() }
+const state = { token: localStorage.getItem('thltw_member_token') || '', member: JSON.parse(localStorage.getItem('thltw_member_profile') || 'null'), cart: { id: null, items: [], total_quantity: 0, total_amount: 0 }, products: [], selected: new Set(), coupon: null }
 const money = (amount) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(Number(amount || 0))
 const esc = (value = '') => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char])
 
@@ -81,8 +81,9 @@ function cartRows() {
 function render() {
   const selectedItems = state.cart.items.filter((item) => state.selected.has(item.id) && item.available)
   const subtotal = selectedItems.reduce((sum, item) => sum + Number(item.price) * Number(item.quantity), 0)
+  const discount = Number(state.coupon?.discount_amount || 0)
   const shippingFee = selectedItems.length && subtotal < 500000 ? 30000 : 0
-  const total = subtotal + shippingFee
+  const total = Math.max(0, subtotal - discount) + shippingFee
   const availableItems = state.cart.items.filter((item) => item.available)
   const allSelected = availableItems.length > 0 && availableItems.every((item) => state.selected.has(item.id))
   app.innerHTML = `
@@ -91,19 +92,22 @@ function render() {
       <section class="cart-hero"><h1>Gio hang cua ban</h1><p>Chon san pham va so luong truoc khi tiep tuc mua hang.</p></section>
       <section class="cart-columns">
         <div class="cart-panel"><div class="cart-panel-head"><h2>San pham trong gio (${state.cart.items.length})</h2><label class="select-all"><input id="select-all" type="checkbox" ${allSelected ? 'checked' : ''}> Chon tat ca</label></div>${cartRows()}</div>
-        <aside class="cart-summary"><h2>Tam tinh</h2><div class="summary-line"><span>San pham da chon</span><b>${selectedItems.length}</b></div><div class="summary-line"><span>Tam tinh</span><b>${money(subtotal)}</b></div><div class="summary-line"><span>Phi van chuyen</span><b>${shippingFee ? money(shippingFee) : 'Mien phi'}</b></div><div class="summary-line summary-total"><span>Tong cong</span><b>${money(total)}</b></div><button class="cart-checkout" disabled title="Checkout se duoc them o giai doan tiep theo">Tiep tuc thanh toan</button><a class="continue-shopping" href="#product-list">Tiep tuc mua sam</a></aside>
+        <aside class="cart-summary"><h2>Tam tinh</h2><div class="summary-line"><span>San pham da chon</span><b>${selectedItems.length}</b></div><div class="summary-line"><span>Tam tinh</span><b>${money(subtotal)}</b></div><form id="coupon-form" class="coupon-form"><input name="code" value="${esc(state.coupon?.code || '')}" placeholder="Nhap ma giam gia" aria-label="Ma giam gia" required><button type="submit">Ap dung</button></form><div class="summary-line"><span>Tien giam gia</span><b>−${money(discount)}</b></div><div class="summary-line"><span>Phi van chuyen</span><b>${shippingFee ? money(shippingFee) : 'Mien phi'}</b></div><div class="summary-line summary-total"><span>Tong cong</span><b>${money(total)}</b></div><button class="cart-checkout" disabled title="Checkout se duoc them o giai doan tiep theo">Tiep tuc thanh toan</button><a class="continue-shopping" href="#product-list">Tiep tuc mua sam</a></aside>
       </section>
       <section id="product-list" class="cart-panel" style="margin-top:20px"><div class="cart-panel-head"><h2>Chon them san pham</h2><span class="cart-muted">${state.products.length} san pham</span></div><div>${productCards() || '<div class="cart-empty">Chua co san pham.</div>'}</div></section>
     </main>`
 
   document.querySelector('#member-logout').addEventListener('click', logout)
+  document.querySelector('#coupon-form').addEventListener('submit', applyCoupon)
   document.querySelector('#select-all').addEventListener('change', (event) => {
     state.selected = event.currentTarget.checked ? new Set(availableItems.map((item) => item.id)) : new Set()
+    state.coupon = null
     render()
   })
   app.querySelectorAll('[data-select]').forEach((checkbox) => checkbox.addEventListener('change', () => {
     const id = Number(checkbox.dataset.select)
     checkbox.checked ? state.selected.add(id) : state.selected.delete(id)
+    state.coupon = null
     render()
   }))
   app.querySelectorAll('[data-add]').forEach((button) => button.addEventListener('click', () => add(Number(button.dataset.add))))
@@ -115,6 +119,7 @@ async function add(productId) {
   try {
     const result = await api('/cart/items', { method: 'POST', token: state.token, body: { product_id: productId, quantity: 1 } })
     state.cart = result.data
+    state.coupon = null
     const item = state.cart.items.find((row) => row.product_id === productId)
     if (item) state.selected.add(item.id)
     render()
@@ -129,6 +134,7 @@ async function changeQuantity(itemId, delta) {
   try {
     const result = await api(`/cart/items/${itemId}`, { method: 'PUT', token: state.token, body: { quantity } })
     state.cart = result.data
+    state.coupon = null
     render()
   } catch (error) { toast(error.message) }
 }
@@ -138,7 +144,24 @@ async function remove(itemId) {
     const result = await api(`/cart/items/${itemId}`, { method: 'DELETE', token: state.token })
     state.cart = result.data
     state.selected.delete(itemId)
+    state.coupon = null
     render()
+  } catch (error) { toast(error.message) }
+}
+
+async function applyCoupon(event) {
+  event.preventDefault()
+  const itemIds = state.cart.items.filter((item) => state.selected.has(item.id) && item.available).map((item) => item.id)
+  if (!itemIds.length) {
+    toast('Hay chon san pham truoc khi ap dung ma.')
+    return
+  }
+  const code = new FormData(event.currentTarget).get('code')
+  try {
+    const result = await api('/cart/coupon', { method: 'POST', token: state.token, body: { code, item_ids: itemIds } })
+    state.coupon = result.data
+    render()
+    toast(result.message || 'Ap dung ma giam gia thanh cong.')
   } catch (error) { toast(error.message) }
 }
 
