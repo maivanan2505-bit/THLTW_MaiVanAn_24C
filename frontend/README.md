@@ -1,7 +1,24 @@
-# Frontend
+# Giao diện quản trị
 
-Thư mục này được dành sẵn cho ứng dụng giao diện riêng trong tương lai.
+## Chạy ứng dụng
 
-Hiện chưa cài framework frontend và chưa có trang giao diện. Các thư mục `src/pages/store`, `src/pages/admin`, `src/components` và `src/services` mới là vị trí dự kiến để đặt mã nguồn sau này.
+Mở hai terminal trong VS Code.
 
-Trong lúc chưa tạo frontend riêng, phần giao diện mặc định của Laravel nằm tại `../backend/resources/` và tài nguyên Vite nằm tại `../backend/resources/js` cùng `../backend/resources/css`.
+Terminal thứ nhất, từ thư mục backend:
+
+```powershell
+php artisan serve
+```
+
+Terminal thứ hai, từ thư mục frontend:
+
+```powershell
+npm install
+npm run dev
+```
+
+Mở http://127.0.0.1:5173 . Đăng nhập bằng tài khoản admin trong bảng admins. Nếu chưa có tài khoản, chạy `php artisan admin:create` trong thư mục backend.
+
+Giao diện hiện có tổng quan, quản lý danh mục, thương hiệu, sản phẩm, thùng rác, khôi phục và xóa vĩnh viễn. API mặc định ở http://127.0.0.1:8000/api. Nếu API chạy ở địa chỉ khác, sửa biến `window.__THLTW_API_URL__` trong `index.html`.
+
+Giao diện gửi yêu cầu trực tiếp đến API Laravel và lưu token quản trị trong localStorage của trình duyệt.

@@ -1,0 +1,11 @@
+{
+  "name": "maivanan-thltw-admin",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node server.mjs",
+    "build": "node --check src/main.js && node --check src/services/api.js",
+    "preview": "node server.mjs"
+  }
+}
