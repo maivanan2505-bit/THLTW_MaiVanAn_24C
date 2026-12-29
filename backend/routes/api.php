@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\Admin\BrandController as AdminBrandController;
 use App\Http\Controllers\Api\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Api\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Api\BrandController;
+use App\Http\Controllers\Api\CartController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\MemberAuthController;
 use App\Http\Controllers\Api\MemberPasswordController;
@@ -23,6 +24,15 @@ Route::prefix('auth')->group(function () {
         Route::post('password/otp', [MemberPasswordController::class, 'sendOtp'])->middleware('throttle:3,1');
         Route::put('password', [MemberPasswordController::class, 'update'])->middleware('throttle:5,1');
     });
+});
+
+// Gio hang chi danh cho thanh vien dang dang nhap
+Route::middleware(['auth:sanctum', 'user.type:member'])->prefix('cart')->group(function () {
+    Route::get('/', [CartController::class, 'index']);
+    Route::post('items', [CartController::class, 'store']);
+    Route::put('items/{itemId}', [CartController::class, 'update'])->whereNumber('itemId');
+    Route::delete('items/{itemId}', [CartController::class, 'destroyItem'])->whereNumber('itemId');
+    Route::delete('/', [CartController::class, 'destroy']);
 });
 
 // API công khai
