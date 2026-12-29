@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\Admin\AuthController as AdminAuthController;
 use App\Http\Controllers\Api\Admin\BrandController as AdminBrandController;
 use App\Http\Controllers\Api\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Api\Admin\ProductController as AdminProductController;
+use App\Http\Controllers\Api\Admin\WorkspaceController;
 use App\Http\Controllers\Api\BrandController;
 use App\Http\Controllers\Api\CartController;
 use App\Http\Controllers\Api\CategoryController;
@@ -50,6 +51,17 @@ Route::prefix('admin')->group(function () {
         Route::post('logout', [AdminAuthController::class, 'logout']);
         Route::get('me', [AdminAuthController::class, 'me']);
         Route::post('register', [AdminAuthController::class, 'register']);
+        Route::get('dashboard', [WorkspaceController::class, 'dashboard']);
+        Route::get('settings', [WorkspaceController::class, 'settings']);
+        Route::put('settings', [WorkspaceController::class, 'saveSettings']);
+        foreach (['users', 'orders', 'promotions', 'post-categories', 'posts', 'pages', 'menus', 'banners', 'contacts', 'stock'] as $resource) {
+            Route::get($resource, [WorkspaceController::class, 'index'])->defaults('resource', $resource);
+            Route::get($resource.'/{id}', [WorkspaceController::class, 'show'])->whereNumber('id')->defaults('resource', $resource);
+            Route::post($resource, [WorkspaceController::class, 'store'])->defaults('resource', $resource);
+            Route::put($resource.'/{id}', [WorkspaceController::class, 'update'])->whereNumber('id')->defaults('resource', $resource);
+            Route::patch($resource.'/{id}', [WorkspaceController::class, 'update'])->whereNumber('id')->defaults('resource', $resource);
+            Route::delete($resource.'/{id}', [WorkspaceController::class, 'destroy'])->whereNumber('id')->defaults('resource', $resource);
+        }
 
         Route::prefix('categories')->group(function () {
             Route::get('trashed', [AdminCategoryController::class, 'trashed'])->name('admin.categories.trashed');

@@ -11,6 +11,11 @@ const state = {
   categories: [],
   brands: [],
   stats: { categories: 0, brands: 0, products: 0 },
+  resourceRows: [],
+  dashboard: null,
+  resourcePage: 1,
+  tablePage: 1,
+  statusFilter: '',
   busy: false,
 }
 
@@ -19,15 +24,15 @@ const config = {
   categories: { title: 'Danh mục', singular: 'danh mục', icon: '◫', base: '/admin/categories', fields: ['name', 'slug', 'parent_id', 'description', 'image_path', 'sort_order', 'is_active'] },
   brands: { title: 'Thương hiệu', singular: 'thương hiệu', icon: '✳', base: '/admin/brands', fields: ['name', 'slug', 'description', 'logo_path', 'is_active'] },
   products: { title: 'Sản phẩm', singular: 'sản phẩm', icon: '▧', base: '/admin/products', fields: ['category_id', 'brand_id', 'name', 'slug', 'sku', 'description', 'price', 'sale_price', 'stock', 'unit', 'origin', 'is_active', 'is_featured'] },
-  users: { title: 'Khách hàng', singular: 'khách hàng', icon: '♙', base: '/admin/users', fields: [] },
-  orders: { title: 'Đơn hàng', singular: 'đơn hàng', icon: '▤', base: '/admin/orders', fields: [] },
-  promotions: { title: 'Khuyến mãi', singular: 'khuyến mãi', icon: '％', base: '/admin/promotions', fields: [] },
-  'post-categories': { title: 'Danh mục bài viết', singular: 'danh mục bài viết', icon: '▦', base: '/admin/post-categories', fields: [] },
-  posts: { title: 'Bài viết', singular: 'bài viết', icon: '▤', base: '/admin/posts', fields: [] },
-  pages: { title: 'Trang đơn', singular: 'trang đơn', icon: '▧', base: '/admin/pages', fields: [] },
-  menus: { title: 'Menu', singular: 'menu', icon: '☷', base: '/admin/menus', fields: [] },
-  banners: { title: 'Banner', singular: 'banner', icon: '▱', base: '/admin/banners', fields: [] },
-  contacts: { title: 'Liên hệ', singular: 'liên hệ', icon: '✉', base: '/admin/contacts', fields: [] },
+  users: { title: 'Khách hàng', singular: 'khách hàng', icon: '♙', base: '/admin/users', fields: ['full_name', 'email', 'phone', 'address', 'status'] },
+  orders: { title: 'Đơn hàng', singular: 'đơn hàng', icon: '▤', base: '/admin/orders', fields: ['status'] },
+  promotions: { title: 'Khuyến mãi', singular: 'khuyến mãi', icon: '％', base: '/admin/promotions', fields: ['code', 'name', 'discount_type', 'discount_value', 'minimum_order_amount', 'maximum_discount_amount', 'usage_limit', 'starts_at', 'ends_at', 'is_active'] },
+  'post-categories': { title: 'Danh mục bài viết', singular: 'danh mục bài viết', icon: '▦', base: '/admin/post-categories', fields: ['name', 'slug', 'description', 'is_active'] },
+  posts: { title: 'Bài viết', singular: 'bài viết', icon: '▤', base: '/admin/posts', fields: ['post_category_id', 'title', 'slug', 'excerpt', 'content', 'thumbnail_path', 'status', 'published_at'] },
+  pages: { title: 'Trang đơn', singular: 'trang đơn', icon: '▧', base: '/admin/pages', fields: ['title', 'slug', 'content', 'status'] },
+  menus: { title: 'Menu', singular: 'menu', icon: '☷', base: '/admin/menus', fields: ['name', 'location', 'is_active'] },
+  banners: { title: 'Banner', singular: 'banner', icon: '▱', base: '/admin/banners', fields: ['title', 'image_path', 'link_url', 'alt_text', 'sort_order', 'starts_at', 'ends_at', 'is_active'] },
+  contacts: { title: 'Liên hệ', singular: 'liên hệ', icon: '✉', base: '/admin/contacts', fields: ['status', 'admin_response'] },
   settings: { title: 'Cài đặt', singular: 'cài đặt', icon: '⚙', base: '/admin/settings', fields: [] },
   stock: { title: 'Kho hàng', singular: 'kho hàng', icon: '▥', base: '/admin/stock', fields: [] },
 }
@@ -94,6 +99,7 @@ async function login(event) {
     const result = await api('/admin/login', { method: 'POST', body: { username: form.get('username'), password: form.get('password') } })
     state.token = result.token
     state.admin = result.admin
+    window.history.replaceState({}, '', '/admin')
     localStorage.setItem('thltw_admin_token', result.token)
     localStorage.setItem('thltw_admin_profile', JSON.stringify(result.admin))
     renderShell()
@@ -147,6 +153,9 @@ function renderShell() {
   app.querySelectorAll('[data-page]').forEach((button) => button.addEventListener('click', () => {
     state.page = button.dataset.page
     state.search = ''
+    state.resourcePage = 1
+    state.tablePage = 1
+    state.statusFilter = ''
     renderShell()
     loadData()
   }))
@@ -157,11 +166,22 @@ async function loadData() {
   if (!state.token) return
   const content = document.querySelector('#content')
   if (!content) return
-  if (!['overview', 'categories', 'brands', 'products', 'trash'].includes(state.page)) {
-    renderStaticAdminPage()
-    return
-  }
   try {
+    if (state.page === 'settings') {
+      state.resourceRows = records(await api('/admin/settings', { token: state.token }))
+      return renderSettings()
+    }
+    if (!['overview', 'categories', 'brands', 'products', 'trash'].includes(state.page)) {
+      const query = new URLSearchParams({ per_page: '5', page: String(state.resourcePage), search: state.search })
+      if (state.statusFilter) query.set('status', state.statusFilter)
+      const result = await api(config[state.page].base + '?' + query, { token: state.token })
+      state.resourceRows = records(result)
+      if (state.page === 'orders' && /^\/admin\/orders\/\d+$/.test(location.pathname)) {
+        state.selectedOrder = (await api(config.orders.base + '/' + location.pathname.split('/').pop(), { token: state.token })).data
+        return renderOrderDetail()
+      }
+      return renderApiResource(state.page, result)
+    }
     const results = await Promise.all([
       api('/admin/categories?per_page=100', { token: state.token }),
       api('/admin/brands?per_page=100', { token: state.token }),
@@ -172,8 +192,9 @@ async function loadData() {
     const allProducts = records(results[2])
     cachedProducts = allProducts
     state.stats = { categories: results[0]?.meta?.total ?? state.categories.length, brands: results[1]?.meta?.total ?? state.brands.length, products: results[2]?.meta?.total ?? allProducts.length }
+    state.dashboard = (await api('/admin/dashboard', { token: state.token })).data
     if (state.page === 'trash') {
-      const deleted = await Promise.all(Object.entries(config).map(async ([type, item]) => [type, records(await api(item.base + '/trashed?per_page=100', { token: state.token }))]))
+      const deleted = await Promise.all(['categories', 'brands', 'products'].map(async (type) => [type, records(await api(config[type].base + '/trashed?per_page=100', { token: state.token }))]))
       state.trashed = Object.fromEntries(deleted)
     }
     renderContent()
@@ -188,32 +209,43 @@ async function loadData() {
   }
 }
 
-function renderStaticAdminPage() {
+function renderApiResource(type, result) {
+  const item = config[type]
+  const rows = state.resourceRows
   const content = document.querySelector('#content')
-  const item = config[state.page]
-  if (state.page === 'settings') {
-    content.innerHTML = `<div class="page-heading"><div><span class="eyebrow">HE THONG</span><h1>Cài đặt cửa hàng</h1><p>Thông tin liên hệ và cấu hình hiển thị.</p></div></div><div class="table-card"><form class="form-grid" style="padding:22px">${['Tên cửa hàng', 'Email', 'Số điện thoại', 'Địa chỉ'].map((label) => `<label>${label}<input name="${label}" placeholder="${label}"></label>`).join('')}<button class="button primary" type="button">Lưu cài đặt</button></form></div>`
-    return
-  }
-  const samples = {
-    users: { headers: ['KHÁCH HÀNG', 'EMAIL', 'ĐIỆN THOẠI', 'ĐƠN HÀNG', 'TRẠNG THÁI'], rows: [['Nguyễn Minh Anh', 'minhanh@example.com', '0901234567', '8', 'Hoạt động'], ['Trần Bảo Ngọc', 'baongoc@example.com', '0912345678', '3', 'Hoạt động']] },
-    orders: { headers: ['MÃ ĐƠN', 'KHÁCH HÀNG', 'NGÀY ĐẶT', 'TỔNG TIỀN', 'TRẠNG THÁI', ''], rows: [['DH-2026-0142', 'Nguyễn Minh Anh', '29/12/2026', '1.250.000 đ', 'Chờ xác nhận', '<a href="/admin/orders/3">Chi tiết</a>'], ['DH-2026-0141', 'Trần Bảo Ngọc', '28/12/2026', '860.000 đ', 'Đang giao', '<a href="/admin/orders/2">Chi tiết</a>']] },
-    promotions: { headers: ['CHƯƠNG TRÌNH', 'MÃ', 'THỜI GIAN', 'LƯỢT DÙNG', 'TRẠNG THÁI'], rows: [['Ưu đãi thành viên mới', 'CHAOMUNG', '01/12 - 31/12', '38', 'Đang áp dụng']] },
-    'post-categories': { headers: ['DANH MỤC', 'SLUG', 'SỐ BÀI VIẾT', 'TRẠNG THÁI'], rows: [['Kiến thức trái cây', 'kien-thuc-trai-cay', '8', 'Đang hoạt động']] },
-    posts: { headers: ['TIÊU ĐỀ', 'DANH MỤC', 'TÁC GIẢ', 'NGÀY ĐĂNG', 'TRẠNG THÁI'], rows: [['Cách chọn trái cây tươi', 'Kiến thức trái cây', 'Admin', '28/12/2026', 'Đã đăng']] },
-    pages: { headers: ['TIÊU ĐỀ', 'SLUG', 'CẬP NHẬT', 'TRẠNG THÁI'], rows: [['Giới thiệu', 'gioi-thieu', '28/12/2026', 'Đang hiển thị'], ['Chính sách giao hàng', 'chinh-sach-giao-hang', '27/12/2026', 'Đang hiển thị']] },
-    menus: { headers: ['TÊN MENU', 'VỊ TRÍ', 'SỐ LIÊN KẾT', 'TRẠNG THÁI'], rows: [['Menu chính', 'Header', '6', 'Đang hoạt động'], ['Menu chân trang', 'Footer', '4', 'Đang hoạt động']] },
-    banners: { headers: ['TIÊU ĐỀ', 'VỊ TRÍ', 'BẮT ĐẦU', 'KẾT THÚC', 'TRẠNG THÁI'], rows: [['Trái cây tươi mỗi ngày', 'Trang chủ', '01/12/2026', '31/12/2026', 'Đang hiển thị']] },
-    contacts: { headers: ['KHÁCH HÀNG', 'EMAIL', 'CHỦ ĐỀ', 'NGÀY GỬI', 'TRẠNG THÁI'], rows: [['Lê Hoàng Nam', 'nam@example.com', 'Hỏi về đơn hàng', '29/12/2026', 'Chưa xử lý']] },
-    stock: { headers: ['SẢN PHẨM', 'GIAO DỊCH', 'SỐ LƯỢNG', 'THỜI GIAN', 'GHI CHÚ'], rows: [['Táo xanh New Zealand', 'Nhập kho', '+20', '29/12/2026', 'Lô hàng mới'], ['Nho mẫu không hạt', 'Xuất bán', '-3', '29/12/2026', 'Đơn DH-2026-0140']] },
-  }
-  const data = samples[state.page] || { headers: [item?.title || 'NỘI DUNG', 'TRẠNG THÁI'], rows: [] }
-  content.innerHTML = `<div class="page-heading"><div><span class="eyebrow">QUẢN LÝ CỬA HÀNG</span><h1>${esc(item?.title || 'Đơn hàng')}</h1><p>Thông tin mẫu giao diện quản trị theo tài liệu.</p></div>${['posts', 'pages', 'menus', 'banners', 'promotions', 'post-categories'].includes(state.page) ? `<button class="button primary" id="add-static">${icon('plus')} Thêm ${esc(item.singular)}</button>` : ''}</div><div class="toolbar"><div class="searchbox">${icon('search')}<input id="static-search" placeholder="Tìm kiếm..."></div><span class="count-label"><b>${data.rows.length}</b> bản ghi</span></div><div class="table-card"><div class="table-wrap"><table><thead><tr>${data.headers.map((x) => `<th>${x}</th>`).join('')}</tr></thead><tbody>${data.rows.map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join('')}</tr>`).join('')}</tbody></table></div><div class="table-footer">Dữ liệu mẫu giao diện</div></div>`
-  document.querySelector('#static-search')?.addEventListener('input', (event) => {
-    const term = event.target.value.toLocaleLowerCase('vi')
-    content.querySelectorAll('tbody tr').forEach((row) => { row.hidden = !row.textContent.toLocaleLowerCase('vi').includes(term) })
-  })
-  document.querySelector('#add-static')?.addEventListener('click', () => toast('Biểu mẫu sẽ được bổ sung ở bước tiếp theo.'))
+  const keys = type === 'users' ? ['full_name', 'email', 'phone', 'status'] : type === 'orders' ? ['order_number', 'customer_name', 'placed_at', 'total', 'status'] : type === 'promotions' ? ['name', 'code', 'discount_type', 'usage_count', 'is_active'] : type === 'contacts' ? ['name', 'email', 'subject', 'status', 'created_at'] : type === 'stock' ? ['document_number', 'product_name', 'type', 'quantity', 'reason', 'recorded_at'] : type === 'menus' ? ['name', 'location', 'is_active'] : type === 'banners' ? ['title', 'image_path', 'starts_at', 'ends_at', 'is_active'] : ['title', 'slug', 'status', 'updated_at']
+  const names = { full_name: 'Khách hàng', email: 'Email', phone: 'Điện thoại', status: 'Trạng thái', order_number: 'Mã đơn', customer_name: 'Khách hàng', placed_at: 'Ngày đặt', total: 'Tổng tiền', name: 'Tên', code: 'Mã', discount_type: 'Kiểu giảm', usage_count: 'Lượt dùng', subject: 'Chủ đề', created_at: 'Ngày tạo', document_number: 'Mã phiếu', product_name: 'Sản phẩm', quantity: 'Số lượng', type: 'Loại', reason: 'Lý do', recorded_at: 'Thời điểm', location: 'Vị trí', title: 'Tiêu đề', slug: 'Slug', updated_at: 'Cập nhật', image_path: 'Ảnh', starts_at: 'Bắt đầu', ends_at: 'Kết thúc', is_active: 'Hiển thị' }
+  const currentPage = result?.current_page || 1
+  const lastPage = result?.last_page || 1
+  content.innerHTML = `<div class="page-heading"><div><span class="eyebrow">DỮ LIỆU TỪ LARAVEL</span><h1>${item.title}</h1><p>Đang đọc và cập nhật dữ liệu cơ sở dữ liệu cửa hàng.</p></div>${!['users', 'orders', 'contacts', 'stock'].includes(type) ? `<button class="button primary" id="create">${icon('plus')} Thêm ${item.singular}</button>` : ''}</div><div class="toolbar"><div class="searchbox">${icon('search')}<input id="api-search" value="${esc(state.search)}" placeholder="Tìm kiếm ${item.singular}..."></div>${type === 'orders' ? `<select id="status-filter"><option value="">Mọi trạng thái</option><option value="waiting_confirmation">Chờ xác nhận</option><option value="confirmed">Đã xác nhận</option><option value="shipping">Đang giao</option><option value="completed">Hoàn tất</option><option value="cancelled">Đã hủy</option></select>` : ''}<div class="toolbar-right"><span class="count-label"><b>${result?.total ?? rows.length}</b> bản ghi</span><button class="button outline" id="refresh">↻ Làm mới</button></div></div><div class="table-card"><div class="table-wrap"><table><thead><tr>${keys.map((key) => `<th>${names[key] || key}</th>`).join('')}<th>Thao tác</th></tr></thead><tbody>${rows.map((row) => `<tr>${keys.map((key) => `<td>${key === 'total' ? money(row[key]) : key === 'is_active' || key === 'status' ? esc(String(row[key])) : esc(row[key] ?? '—')}</td>`).join('')}<td><div class="row-actions">${type === 'orders' ? `<a class="button outline" href="/admin/orders/${row.id}">Chi tiết</a>` : type === 'stock' ? '' : `<button class="icon-action" data-edit="${row.id}">✎</button>${type === 'users' || type === 'contacts' ? '' : `<button class="icon-action danger" data-delete="${row.id}">⌫</button>`}`}</div></td></tr>`).join('') || `<tr><td colspan="${keys.length + 1}"><div class="table-empty">Không có dữ liệu ${item.singular} phù hợp.</div></td></tr>`}</tbody></table></div><div class="table-footer"><span>Trang ${currentPage} / ${lastPage} · dữ liệu Laravel</span><span><button class="button outline" id="api-prev" ${currentPage <= 1 ? 'disabled' : ''}>Trước</button> <button class="button outline" id="api-next" ${currentPage >= lastPage ? 'disabled' : ''}>Sau</button></span></div></div>`
+  document.querySelector('#create')?.addEventListener('click', () => openEditor(type))
+  document.querySelector('#refresh')?.addEventListener('click', loadData)
+  document.querySelector('#api-search')?.addEventListener('change', async (event) => { state.search = event.target.value; state.resourcePage = 1; await loadData() })
+  const statusFilter = document.querySelector('#status-filter')
+  if (statusFilter) { statusFilter.value = state.statusFilter; statusFilter.addEventListener('change', async () => { state.statusFilter = statusFilter.value; state.resourcePage = 1; await loadData() }) }
+  document.querySelector('#api-prev')?.addEventListener('click', async () => { state.resourcePage--; await loadData() })
+  document.querySelector('#api-next')?.addEventListener('click', async () => { state.resourcePage++; await loadData() })
+  content.querySelectorAll('[data-edit]').forEach((button) => button.addEventListener('click', () => openEditor(type, rows.find((row) => row.id === Number(button.dataset.edit)))))
+  content.querySelectorAll('[data-delete]').forEach((button) => button.addEventListener('click', () => deleteResource(type, button.dataset.delete)))
+}
+
+async function deleteResource(type, id) {
+  if (!confirm(`Xóa ${config[type].singular} này?`)) return
+  try { await api(`${config[type].base}/${id}`, { method: 'DELETE', token: state.token }); toast('Đã xóa dữ liệu'); await loadData() } catch (error) { toast(error.message, 'error') }
+}
+
+function renderSettings() {
+  const content = document.querySelector('#content')
+  content.innerHTML = `<div class="page-heading"><div><span class="eyebrow">HỆ THỐNG</span><h1>Cài đặt cửa hàng</h1><p>Cấu hình đang lưu trong cơ sở dữ liệu.</p></div></div><div class="table-card"><form id="settings-form" class="form-grid" style="padding:22px">${state.resourceRows.map((row) => `<label>${esc(row.key)}<input name="${esc(row.key)}" value="${esc(row.value || '')}"></label>`).join('')}<label>Khóa cài đặt mới<input name="new_key" placeholder="Tên cấu hình"></label><button class="button primary" type="submit">Lưu cài đặt</button></form></div>`
+  content.querySelector('#settings-form').addEventListener('submit', async (event) => { event.preventDefault(); const form = new FormData(event.currentTarget); const settings = [...state.resourceRows.map((row) => ({ key: row.key, value: form.get(row.key), type: row.type || 'text' }))]; if (form.get('new_key')) settings.push({ key: form.get('new_key'), value: '', type: 'text' }); try { state.resourceRows = records(await api('/admin/settings', { method: 'PUT', token: state.token, body: { settings } })); renderSettings(); toast('Đã lưu cài đặt') } catch (error) { toast(error.message, 'error') } })
+}
+
+function renderOrderDetail() {
+  const order = state.selectedOrder
+  const nextStatuses = { waiting_confirmation: ['confirmed', 'cancelled'], confirmed: ['shipping', 'cancelled'], shipping: ['completed', 'cancelled'], completed: [], cancelled: [] }[order.status] || []
+  const content = document.querySelector('#content')
+  content.innerHTML = `<div class="page-heading"><div><span class="eyebrow">CHI TIẾT ĐƠN HÀNG</span><h1>${esc(order.order_number)}</h1><p>${esc(order.customer_name)} · ${esc(order.customer_phone)}</p></div><select id="order-status" ${nextStatuses.length ? '' : 'disabled'}><option value="${esc(order.status)}">${esc(order.status)}</option>${nextStatuses.map((status) => `<option value="${status}">${status}</option>`).join('')}</select></div><div class="admin-stats"><article class="admin-card"><small>Người nhận</small><strong>${esc(order.customer_name)}</strong><small>${esc(order.customer_phone)}</small></article><article class="admin-card"><small>Địa chỉ giao hàng</small><strong>${esc(order.shipping_address || '—')}</strong></article><article class="admin-card"><small>Thanh toán</small><strong>${esc(order.payment_method || '—')}</strong><small>${esc(order.payment_status || '')}</small></article><article class="admin-card"><small>Ghi chú</small><strong>${esc(order.customer_note || 'Không có')}</strong></article></div><div class="table-card"><div class="table-wrap"><table><thead><tr><th>Sản phẩm</th><th>SKU</th><th>Số lượng</th><th>Đơn giá</th><th>Thành tiền</th></tr></thead><tbody>${(order.items || []).map((row) => `<tr><td>${esc(row.product_name)}</td><td>${esc(row.product_sku || '—')}</td><td>${row.quantity}</td><td>${money(row.unit_price)}</td><td>${money(row.line_total)}</td></tr>`).join('')}</tbody></table></div><div class="table-footer">Tổng thanh toán: <b>${money(order.total)}</b></div></div>`
+  const select = content.querySelector('#order-status'); select.addEventListener('change', async () => { const nextStatus = select.value; try { await api('/admin/orders/' + order.id, { method: 'PATCH', token: state.token, body: { status: nextStatus } }); toast('Đã cập nhật trạng thái'); await loadData() } catch (error) { toast(error.message, 'error'); select.value = order.status } })
 }
 
 function renderContent() {
@@ -227,15 +259,18 @@ function renderContent() {
 function renderOverview() {
   const content = document.querySelector('#content')
   const cards = [
-    ['categories', 'Danh mục', 'category', 'Lưu trữ theo nhóm trái cây'],
-    ['brands', 'Thương hiệu', 'brand', 'Đối tác cung cấp sản phẩm'],
+    ['revenue', 'Doanh thu hoàn tất', 'brand', 'Tổng đơn hàng đã hoàn tất'],
+    ['pending_orders', 'Đơn chờ xác nhận', 'category', 'Cần xử lý'],
     ['products', 'Sản phẩm', 'product', 'Mặt hàng trong cửa hàng'],
+    ['members', 'Khách hàng', 'brand', 'Tài khoản thành viên'],
   ]
+  const values = { revenue: money(state.dashboard?.revenue || 0), pending_orders: state.dashboard?.pending_orders || 0, products: state.dashboard?.products ?? state.stats.products, members: state.dashboard?.members || 0 }
   content.innerHTML = `
     <div class="page-heading"><div><span class="eyebrow">TỔNG QUAN CỬA HÀNG</span><h1>Chào buổi sáng, ${esc((state.admin?.full_name || 'quản trị viên').split(' ').slice(-1)[0])} <span class="wave">✳</span></h1><p>Mọi thứ vẫn đang xanh tốt. Đây là tình hình cửa hàng hôm nay.</p></div><span class="today-chip">${new Intl.DateTimeFormat('vi-VN', { weekday: 'long', day: '2-digit', month: 'long' }).format(new Date())}</span></div>
     <div class="hero-panel"><div class="hero-copy"><span class="eyebrow light">BẢNG ĐIỀU KHIỂN</span><h2>Chăm chút cửa hàng,<br>từng ngày thêm tươi.</h2><p>Quản lý danh mục, thương hiệu và sản phẩm ngay tại đây.</p><button class="button light-button" data-page="products">Xem sản phẩm ${icon('arrow')}</button></div><div class="hero-decor"><div class="hero-ring"></div><div class="hero-fruit fruit-a">●</div><div class="hero-fruit fruit-b">●</div><div class="hero-fruit fruit-c">●</div><div class="hero-leaf"></div></div></div>
-    <div class="section-title"><div><h3>Tổng quan dữ liệu</h3><p>Số lượng bản ghi hiện có trong cửa hàng</p></div><span class="live-label"><i></i> Cập nhật trực tiếp</span></div>
-    <div class="stats-grid">${cards.map(([key, title, svg, sub], index) => `<button class="stat-card" data-page="${key}"><div class="stat-top"><span class="stat-icon tone-${index}">${icon(svg)}</span><span class="stat-arrow">${icon('arrow')}</span></div><span class="stat-number">${state.stats[key]}</span><b>${title}</b><small>${sub}</small></button>`).join('')}</div>
+    <div class="section-title"><div><h3>Tổng quan dữ liệu</h3><p>Thống kê đọc trực tiếp từ cơ sở dữ liệu</p></div><span class="live-label"><i></i> Cập nhật trực tiếp</span></div>
+    <div class="stats-grid">${cards.map(([key, title, svg, sub], index) => `<button class="stat-card" data-page="${key === 'pending_orders' || key === 'revenue' || key === 'members' ? (key === 'members' ? 'users' : 'orders') : key}"><div class="stat-top"><span class="stat-icon tone-${index}">${icon(svg)}</span><span class="stat-arrow">${icon('arrow')}</span></div><span class="stat-number">${values[key]}</span><b>${title}</b><small>${sub}</small></button>`).join('')}</div>
+    <div class="table-card"><div class="section-title"><div><h3>Đơn hàng gần đây</h3><p>Năm đơn mới nhất trong hệ thống</p></div><button class="button outline" data-page="orders">Xem tất cả</button></div><div class="table-wrap"><table><thead><tr><th>MÃ ĐƠN</th><th>KHÁCH HÀNG</th><th>NGÀY ĐẶT</th><th>TỔNG TIỀN</th><th>TRẠNG THÁI</th></tr></thead><tbody>${(state.dashboard?.recent_orders || []).map((row) => `<tr><td>${esc(row.order_number)}</td><td>${esc(row.customer_name)}</td><td>${row.placed_at ? new Date(row.placed_at).toLocaleDateString('vi-VN') : '—'}</td><td>${money(row.total)}</td><td>${esc(row.status)}</td></tr>`).join('') || '<tr><td colspan="5">Chưa có đơn hàng.</td></tr>'}</tbody></table></div></div>
     <div class="quick-row"><div><div class="quick-icon">✦</div><div><b>Bắt đầu quản lý</b><p>Chọn một mục ở thanh bên để thêm hoặc cập nhật dữ liệu.</p></div></div><span class="quick-keys">API SANCTUM <i>● ĐANG KẾT NỐI</i></span></div>`
   content.querySelectorAll('[data-page]').forEach((button) => button.addEventListener('click', () => {
     state.page = button.dataset.page
@@ -255,21 +290,26 @@ function recordsCacheProducts() { return cachedProducts }
 
 function renderTable(type) {
   const item = config[type]
-  const rows = visibleRows(type)
+  const allRows = visibleRows(type)
+  const pageSize = 5
+  const rows = allRows.slice((state.tablePage - 1) * pageSize, state.tablePage * pageSize)
   const content = document.querySelector('#content')
   content.innerHTML = `
     <div class="page-heading"><div><span class="eyebrow">QUẢN LÝ CỬA HÀNG</span><h1>${item.title}</h1><p>Thêm mới, chỉnh sửa và quản lý dữ liệu ${item.singular}.</p></div><button class="button primary" id="create">${icon('plus')} Thêm ${item.singular}</button></div>
-    <div class="toolbar"><div class="searchbox">${icon('search')}<input id="search" placeholder="Tìm theo tên hoặc mã…" value="${esc(state.search)}"><kbd>⌘ K</kbd></div><div class="toolbar-right"><span class="count-label"><b>${rows.length}</b> bản ghi</span><button class="button outline" id="refresh">↻&nbsp; Làm mới</button></div></div>
-    <div class="table-card"><div class="table-wrap"><table><thead><tr>${tableHeaders(type)}</tr></thead><tbody>${rows.length ? rows.map((row) => tableRow(type, row)).join('') : `<tr><td colspan="8"><div class="table-empty"><span>${item.icon}</span><b>Chưa có ${item.singular} nào</b><small>Thêm bản ghi đầu tiên để bắt đầu.</small></div></td></tr>`}</tbody></table></div><div class="table-footer"><span>Đang hiển thị <b>${rows.length}</b> ${item.singular}</span><span>Đồng bộ từ API Laravel <i class="footer-dot"></i></span></div></div>`
+    <div class="toolbar"><div class="searchbox">${icon('search')}<input id="search" placeholder="Tìm theo tên hoặc mã…" value="${esc(state.search)}"><kbd>⌘ K</kbd></div><div class="toolbar-right"><span class="count-label"><b>${allRows.length}</b> bản ghi</span><button class="button outline" id="refresh">↻&nbsp; Làm mới</button></div></div>
+    <div class="table-card"><div class="table-wrap"><table><thead><tr>${tableHeaders(type)}</tr></thead><tbody>${rows.length ? rows.map((row) => tableRow(type, row)).join('') : `<tr><td colspan="8"><div class="table-empty"><span>${item.icon}</span><b>Chưa có ${item.singular} nào</b><small>Thêm bản ghi đầu tiên để bắt đầu.</small></div></td></tr>`}</tbody></table></div><div class="table-footer"><span>Trang ${state.tablePage} / ${Math.max(1, Math.ceil(allRows.length / pageSize))} · ${allRows.length} ${item.singular}</span><span><button class="button outline" id="table-prev" ${state.tablePage <= 1 ? 'disabled' : ''}>Trước</button> <button class="button outline" id="table-next" ${state.tablePage * pageSize >= allRows.length ? 'disabled' : ''}>Sau</button></span></div></div>`
   document.querySelector('#create').addEventListener('click', () => openEditor(type))
   document.querySelector('#search').addEventListener('input', (event) => {
     state.search = event.target.value
+    state.tablePage = 1
     const pos = event.target.selectionStart
     renderTable(type)
     const input = document.querySelector('#search')
     input.focus(); input.setSelectionRange(pos, pos)
   })
   document.querySelector('#refresh').addEventListener('click', loadData)
+  document.querySelector('#table-prev').addEventListener('click', () => { state.tablePage--; renderTable(type) })
+  document.querySelector('#table-next').addEventListener('click', () => { state.tablePage++; renderTable(type) })
   content.querySelectorAll('[data-edit]').forEach((button) => button.addEventListener('click', () => openEditor(type, rows.find((row) => row.id === Number(button.dataset.edit)))))
   content.querySelectorAll('[data-delete]').forEach((button) => button.addEventListener('click', () => softDelete(type, button.dataset.delete)))
 }
@@ -316,6 +356,24 @@ function editorFields(type, row = {}) {
     ${field('Mô tả', 'description', row.description, { textarea: true })}
     ${field('Đường dẫn logo', 'logo_path', row.logo_path, { placeholder: '/images/thuong-hieu.jpg' })}
     ${field('Trạng thái', 'is_active', row.is_active ?? true, { select: [[1, 'Đang hiển thị'], [0, 'Đang ẩn']] })}`
+  const definitions = {
+    users: [['Họ và tên', 'full_name', 'text', true], ['Email', 'email', 'email', true], ['Điện thoại', 'phone'], ['Địa chỉ', 'address', 'textarea'], ['Trạng thái', 'status', 'select-user']],
+    orders: [['Trạng thái đơn hàng', 'status', 'select-order']],
+    promotions: [['Mã khuyến mãi', 'code', 'text', true], ['Tên chương trình', 'name', 'text', true], ['Kiểu giảm', 'discount_type', 'select-discount'], ['Giá trị giảm', 'discount_value', 'number', true], ['Đơn tối thiểu', 'minimum_order_amount', 'number'], ['Giảm tối đa', 'maximum_discount_amount', 'number'], ['Giới hạn lượt dùng', 'usage_limit', 'number'], ['Bắt đầu', 'starts_at', 'datetime-local'], ['Kết thúc', 'ends_at', 'datetime-local'], ['Đang áp dụng', 'is_active', 'select-active']],
+    'post-categories': [['Tên danh mục', 'name', 'text', true], ['Slug', 'slug', 'text', true], ['Mô tả', 'description', 'textarea'], ['Đang hoạt động', 'is_active', 'select-active']],
+    posts: [['Tiêu đề', 'title', 'text', true], ['Slug', 'slug', 'text', true], ['ID danh mục', 'post_category_id', 'number'], ['Mô tả ngắn', 'excerpt', 'textarea'], ['Nội dung', 'content', 'textarea', true], ['Ảnh đại diện', 'thumbnail_path'], ['Trạng thái', 'status', 'select-publish'], ['Ngày đăng', 'published_at', 'datetime-local']],
+    pages: [['Tiêu đề', 'title', 'text', true], ['Slug', 'slug', 'text', true], ['Nội dung', 'content', 'textarea', true], ['Trạng thái', 'status', 'select-publish']],
+    menus: [['Tên menu', 'name', 'text', true], ['Vị trí', 'location', 'text', true], ['Đang hoạt động', 'is_active', 'select-active']],
+    banners: [['Tiêu đề', 'title', 'text', true], ['Đường dẫn ảnh', 'image_path', 'text', true], ['Liên kết', 'link_url'], ['Văn bản thay thế', 'alt_text'], ['Thứ tự', 'sort_order', 'number'], ['Bắt đầu', 'starts_at', 'datetime-local'], ['Kết thúc', 'ends_at', 'datetime-local'], ['Đang hiển thị', 'is_active', 'select-active']],
+    contacts: [['Trạng thái xử lý', 'status', 'select-contact'], ['Phản hồi quản trị', 'admin_response', 'textarea']],
+  }
+  if (definitions[type]) return definitions[type].map(([label, name, kind = 'text', required = false]) => {
+    if (kind.startsWith('select-')) {
+      const values = { 'select-active': [[1, 'Đang bật'], [0, 'Đang tắt']], 'select-user': [[1, 'Đang hoạt động'], [0, 'Đã khóa']], 'select-order': [['waiting_confirmation', 'Chờ xác nhận'], ['confirmed', 'Đã xác nhận'], ['shipping', 'Đang giao'], ['completed', 'Hoàn tất'], ['cancelled', 'Đã hủy']], 'select-discount': [['percent', 'Phần trăm'], ['fixed', 'Số tiền']], 'select-publish': [['draft', 'Bản nháp'], ['published', 'Đã đăng']], 'select-contact': [['new', 'Mới'], ['read', 'Đã xem'], ['replied', 'Đã phản hồi'], ['closed', 'Đã đóng']] }
+      return field(label, name, row[name] ?? values[kind][0][0], { required, select: values[kind] })
+    }
+    return field(label, name, row[name] ?? '', { required, type: kind === 'textarea' ? undefined : kind, textarea: kind === 'textarea' })
+  }).join('')
   return `
     ${field('Tên sản phẩm', 'name', row.name, { required: true })}
     ${field('Slug', 'slug', row.slug, { required: true })}
@@ -380,7 +438,7 @@ async function softDelete(type, id) {
 
 function renderTrash() {
   const content = document.querySelector('#content')
-  const entries = Object.entries(config).flatMap(([type, item]) => (state.trashed?.[type] || []).map((row) => ({ type, item, row })))
+  const entries = ['categories', 'brands', 'products'].flatMap((type) => (state.trashed?.[type] || []).map((row) => ({ type, item: config[type], row })))
   content.innerHTML = `<div class="page-heading"><div><span class="eyebrow">THÙNG RÁC</span><h1>Đã xóa gần đây</h1><p>Khôi phục bản ghi hoặc xóa vĩnh viễn khi không còn cần dùng.</p></div><span class="trash-total">${entries.length} mục đã xóa</span></div>
     <div class="table-card"><div class="table-wrap"><table><thead><tr><th>NỘI DUNG</th><th>LOẠI DỮ LIỆU</th><th>THỜI ĐIỂM XÓA</th><th></th></tr></thead><tbody>${entries.length ? entries.map(({ type, item, row }) => `<tr><td><div class="entity-cell"><div class="entity-thumb trash-thumb">${esc((row.name || '?').slice(0, 1))}</div><div><b>${esc(row.name)}</b><small>${esc(row.slug || '')}</small></div></div></td><td><span class="level-pill">${item.singular}</span></td><td>${row.deleted_at ? new Date(row.deleted_at).toLocaleString('vi-VN') : '—'}</td><td><div class="row-actions"><button class="button outline restore" data-restore="${type}:${row.id}">Khôi phục</button><button class="icon-action danger" title="Xóa vĩnh viễn" data-force="${type}:${row.id}">⌫</button></div></td></tr>`).join('') : '<tr><td colspan="4"><div class="table-empty"><span>✧</span><b>Thùng rác đang trống</b><small>Những mục xóa mềm sẽ hiển thị ở đây.</small></div></td></tr>'}</tbody></table></div><div class="table-footer"><span>Các bản ghi được xóa mềm trong hệ thống</span><span>Thao tác xóa vĩnh viễn không thể hoàn tác</span></div></div>`
   content.querySelectorAll('[data-restore]').forEach((button) => button.addEventListener('click', () => trashAction(button.dataset.restore, 'restore')))
@@ -437,6 +495,12 @@ async function init() {
     return loginView('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.')
   }
   await loadData()
+  const editProduct = path.match(/^\/admin\/products\/(\d+)\/edit$/)
+  if (editProduct) {
+    const product = cachedProducts.find((row) => Number(row.id) === Number(editProduct[1]))
+    if (product) openEditor('products', product)
+    else toast('Không tìm thấy sản phẩm cần sửa.', 'error')
+  }
 }
 
 init()
