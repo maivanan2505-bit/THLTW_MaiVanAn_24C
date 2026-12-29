@@ -2,6 +2,7 @@ import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { extname, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { routes } from './src/admin-routes.mjs'
 
 const root = resolve(fileURLToPath(new URL('.', import.meta.url)))
 const port = Number(process.env.PORT || 5173)
@@ -16,7 +17,7 @@ const mime = {
 createServer(async (request, response) => {
   try {
     const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname)
-    const relative = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '')
+    const relative = pathname === '/' ? 'index.html' : pathname === '/admin.html' || routes.has(pathname) ? 'index.html' : pathname.startsWith('/admin/') ? 'index.html' : pathname.replace(/^\/+/, '')
     const target = resolve(root, relative)
     if (target !== root && !target.startsWith(root + sep)) {
       response.writeHead(403).end('Forbidden')

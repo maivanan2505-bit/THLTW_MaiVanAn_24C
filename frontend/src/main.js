@@ -1,5 +1,6 @@
 
 import { api, records } from './services/api.js'
+import { isAdminRoute } from './admin-routes.mjs'
 
 const state = {
   token: localStorage.getItem('thltw_admin_token') || '',
@@ -18,6 +19,17 @@ const config = {
   categories: { title: 'Danh mục', singular: 'danh mục', icon: '◫', base: '/admin/categories', fields: ['name', 'slug', 'parent_id', 'description', 'image_path', 'sort_order', 'is_active'] },
   brands: { title: 'Thương hiệu', singular: 'thương hiệu', icon: '✳', base: '/admin/brands', fields: ['name', 'slug', 'description', 'logo_path', 'is_active'] },
   products: { title: 'Sản phẩm', singular: 'sản phẩm', icon: '▧', base: '/admin/products', fields: ['category_id', 'brand_id', 'name', 'slug', 'sku', 'description', 'price', 'sale_price', 'stock', 'unit', 'origin', 'is_active', 'is_featured'] },
+  users: { title: 'Khách hàng', singular: 'khách hàng', icon: '♙', base: '/admin/users', fields: [] },
+  orders: { title: 'Đơn hàng', singular: 'đơn hàng', icon: '▤', base: '/admin/orders', fields: [] },
+  promotions: { title: 'Khuyến mãi', singular: 'khuyến mãi', icon: '％', base: '/admin/promotions', fields: [] },
+  'post-categories': { title: 'Danh mục bài viết', singular: 'danh mục bài viết', icon: '▦', base: '/admin/post-categories', fields: [] },
+  posts: { title: 'Bài viết', singular: 'bài viết', icon: '▤', base: '/admin/posts', fields: [] },
+  pages: { title: 'Trang đơn', singular: 'trang đơn', icon: '▧', base: '/admin/pages', fields: [] },
+  menus: { title: 'Menu', singular: 'menu', icon: '☷', base: '/admin/menus', fields: [] },
+  banners: { title: 'Banner', singular: 'banner', icon: '▱', base: '/admin/banners', fields: [] },
+  contacts: { title: 'Liên hệ', singular: 'liên hệ', icon: '✉', base: '/admin/contacts', fields: [] },
+  settings: { title: 'Cài đặt', singular: 'cài đặt', icon: '⚙', base: '/admin/settings', fields: [] },
+  stock: { title: 'Kho hàng', singular: 'kho hàng', icon: '▥', base: '/admin/stock', fields: [] },
 }
 const esc = (value = '') => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char])
 const money = (value) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(Number(value || 0))
@@ -97,7 +109,8 @@ function navItem(key, label, svg, badge = '') {
 }
 
 function renderShell() {
-  if (!state.token) return loginView()
+  if (!state.token && location.pathname !== '/admin/login') return loginView()
+  if (location.pathname === '/admin/login') return loginView()
   app.innerHTML = `
     <div class="app-shell">
       <aside class="sidebar">
@@ -109,6 +122,16 @@ function renderShell() {
           ${navItem('categories', 'Danh mục', 'category')}
           ${navItem('brands', 'Thương hiệu', 'brand')}
           ${navItem('products', 'Sản phẩm', 'product')}
+          ${navItem('users', 'Khách hàng', 'brand')}
+          ${navItem('orders', 'Đơn hàng', 'category')}
+          ${navItem('promotions', 'Khuyến mãi', 'brand')}
+          ${navItem('posts', 'Bài viết', 'category')}
+          ${navItem('pages', 'Trang đơn', 'category')}
+          ${navItem('menus', 'Menu', 'category')}
+          ${navItem('banners', 'Banner', 'category')}
+          ${navItem('contacts', 'Liên hệ', 'brand')}
+          ${navItem('settings', 'Cài đặt', 'brand')}
+          ${navItem('stock', 'Kho hàng', 'product')}
           <div class="side-caption nav-caption">HỆ THỐNG</div>
           ${navItem('trash', 'Đã xóa gần đây', 'trash')}
         </nav>
@@ -134,6 +157,10 @@ async function loadData() {
   if (!state.token) return
   const content = document.querySelector('#content')
   if (!content) return
+  if (!['overview', 'categories', 'brands', 'products', 'trash'].includes(state.page)) {
+    renderStaticAdminPage()
+    return
+  }
   try {
     const results = await Promise.all([
       api('/admin/categories?per_page=100', { token: state.token }),
@@ -161,8 +188,36 @@ async function loadData() {
   }
 }
 
+function renderStaticAdminPage() {
+  const content = document.querySelector('#content')
+  const item = config[state.page]
+  if (state.page === 'settings') {
+    content.innerHTML = `<div class="page-heading"><div><span class="eyebrow">HE THONG</span><h1>Cài đặt cửa hàng</h1><p>Thông tin liên hệ và cấu hình hiển thị.</p></div></div><div class="table-card"><form class="form-grid" style="padding:22px">${['Tên cửa hàng', 'Email', 'Số điện thoại', 'Địa chỉ'].map((label) => `<label>${label}<input name="${label}" placeholder="${label}"></label>`).join('')}<button class="button primary" type="button">Lưu cài đặt</button></form></div>`
+    return
+  }
+  const samples = {
+    users: { headers: ['KHÁCH HÀNG', 'EMAIL', 'ĐIỆN THOẠI', 'ĐƠN HÀNG', 'TRẠNG THÁI'], rows: [['Nguyễn Minh Anh', 'minhanh@example.com', '0901234567', '8', 'Hoạt động'], ['Trần Bảo Ngọc', 'baongoc@example.com', '0912345678', '3', 'Hoạt động']] },
+    orders: { headers: ['MÃ ĐƠN', 'KHÁCH HÀNG', 'NGÀY ĐẶT', 'TỔNG TIỀN', 'TRẠNG THÁI', ''], rows: [['DH-2026-0142', 'Nguyễn Minh Anh', '29/12/2026', '1.250.000 đ', 'Chờ xác nhận', '<a href="/admin/orders/3">Chi tiết</a>'], ['DH-2026-0141', 'Trần Bảo Ngọc', '28/12/2026', '860.000 đ', 'Đang giao', '<a href="/admin/orders/2">Chi tiết</a>']] },
+    promotions: { headers: ['CHƯƠNG TRÌNH', 'MÃ', 'THỜI GIAN', 'LƯỢT DÙNG', 'TRẠNG THÁI'], rows: [['Ưu đãi thành viên mới', 'CHAOMUNG', '01/12 - 31/12', '38', 'Đang áp dụng']] },
+    'post-categories': { headers: ['DANH MỤC', 'SLUG', 'SỐ BÀI VIẾT', 'TRẠNG THÁI'], rows: [['Kiến thức trái cây', 'kien-thuc-trai-cay', '8', 'Đang hoạt động']] },
+    posts: { headers: ['TIÊU ĐỀ', 'DANH MỤC', 'TÁC GIẢ', 'NGÀY ĐĂNG', 'TRẠNG THÁI'], rows: [['Cách chọn trái cây tươi', 'Kiến thức trái cây', 'Admin', '28/12/2026', 'Đã đăng']] },
+    pages: { headers: ['TIÊU ĐỀ', 'SLUG', 'CẬP NHẬT', 'TRẠNG THÁI'], rows: [['Giới thiệu', 'gioi-thieu', '28/12/2026', 'Đang hiển thị'], ['Chính sách giao hàng', 'chinh-sach-giao-hang', '27/12/2026', 'Đang hiển thị']] },
+    menus: { headers: ['TÊN MENU', 'VỊ TRÍ', 'SỐ LIÊN KẾT', 'TRẠNG THÁI'], rows: [['Menu chính', 'Header', '6', 'Đang hoạt động'], ['Menu chân trang', 'Footer', '4', 'Đang hoạt động']] },
+    banners: { headers: ['TIÊU ĐỀ', 'VỊ TRÍ', 'BẮT ĐẦU', 'KẾT THÚC', 'TRẠNG THÁI'], rows: [['Trái cây tươi mỗi ngày', 'Trang chủ', '01/12/2026', '31/12/2026', 'Đang hiển thị']] },
+    contacts: { headers: ['KHÁCH HÀNG', 'EMAIL', 'CHỦ ĐỀ', 'NGÀY GỬI', 'TRẠNG THÁI'], rows: [['Lê Hoàng Nam', 'nam@example.com', 'Hỏi về đơn hàng', '29/12/2026', 'Chưa xử lý']] },
+    stock: { headers: ['SẢN PHẨM', 'GIAO DỊCH', 'SỐ LƯỢNG', 'THỜI GIAN', 'GHI CHÚ'], rows: [['Táo xanh New Zealand', 'Nhập kho', '+20', '29/12/2026', 'Lô hàng mới'], ['Nho mẫu không hạt', 'Xuất bán', '-3', '29/12/2026', 'Đơn DH-2026-0140']] },
+  }
+  const data = samples[state.page] || { headers: [item?.title || 'NỘI DUNG', 'TRẠNG THÁI'], rows: [] }
+  content.innerHTML = `<div class="page-heading"><div><span class="eyebrow">QUẢN LÝ CỬA HÀNG</span><h1>${esc(item?.title || 'Đơn hàng')}</h1><p>Thông tin mẫu giao diện quản trị theo tài liệu.</p></div>${['posts', 'pages', 'menus', 'banners', 'promotions', 'post-categories'].includes(state.page) ? `<button class="button primary" id="add-static">${icon('plus')} Thêm ${esc(item.singular)}</button>` : ''}</div><div class="toolbar"><div class="searchbox">${icon('search')}<input id="static-search" placeholder="Tìm kiếm..."></div><span class="count-label"><b>${data.rows.length}</b> bản ghi</span></div><div class="table-card"><div class="table-wrap"><table><thead><tr>${data.headers.map((x) => `<th>${x}</th>`).join('')}</tr></thead><tbody>${data.rows.map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join('')}</tr>`).join('')}</tbody></table></div><div class="table-footer">Dữ liệu mẫu giao diện</div></div>`
+  document.querySelector('#static-search')?.addEventListener('input', (event) => {
+    const term = event.target.value.toLocaleLowerCase('vi')
+    content.querySelectorAll('tbody tr').forEach((row) => { row.hidden = !row.textContent.toLocaleLowerCase('vi').includes(term) })
+  })
+  document.querySelector('#add-static')?.addEventListener('click', () => toast('Biểu mẫu sẽ được bổ sung ở bước tiếp theo.'))
+}
+
 function renderContent() {
-  const titleMap = { overview: 'Tổng quan', categories: 'Danh mục', brands: 'Thương hiệu', products: 'Sản phẩm', trash: 'Đã xóa gần đây' }
+  const titleMap = { overview: 'Tổng quan', categories: 'Danh mục', brands: 'Thương hiệu', products: 'Sản phẩm', users: 'Khách hàng', orders: 'Đơn hàng', promotions: 'Khuyến mãi', 'post-categories': 'Danh mục bài viết', posts: 'Bài viết', pages: 'Trang đơn', menus: 'Menu', banners: 'Banner', contacts: 'Liên hệ', settings: 'Cài đặt', stock: 'Kho hàng', trash: 'Đã xóa gần đây' }
   document.querySelector('#crumb').textContent = titleMap[state.page]
   if (state.page === 'overview') return renderOverview()
   if (state.page === 'trash') return renderTrash()
@@ -357,6 +412,20 @@ async function logout() {
 }
 
 async function init() {
+  const path = location.pathname.replace(/\/$/, '') || '/admin'
+  if (path === '/admin/login') return loginView()
+  if (path === '/admin/products/create') {
+    state.page = 'products'
+    if (!state.token) return loginView()
+    renderShell()
+    openEditor('products')
+    return loadData()
+  }
+  const route = path.match(/^\/admin(?:\/([^/]+))?$/)
+  if (route?.[1] && config[route[1]]) state.page = route[1]
+  if (/^\/admin\/orders\/[^/]+$/.test(path)) state.page = 'orders'
+  if (/^\/admin\/products\/[^/]+\/edit$/.test(path)) state.page = 'products'
+  if (!isAdminRoute(path)) return loginView('Không tìm thấy trang quản trị này.')
   if (!state.token) return loginView()
   renderShell()
   try {
