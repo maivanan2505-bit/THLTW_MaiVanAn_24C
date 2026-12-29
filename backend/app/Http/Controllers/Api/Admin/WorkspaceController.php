@@ -53,7 +53,6 @@ class WorkspaceController extends Controller
             });
         }
         if ($request->has('status') && in_array('status', $config['fields'], true)) $query->where('status', $request->input('status'));
-        if ($resource === 'stock') $query->addSelect('stock_documents.*');
         return response()->json($query->orderByDesc($resource === 'stock' ? 'sd.id' : 'id')->paginate(min(max($request->integer('per_page', 10), 1), 100)));
     }
 

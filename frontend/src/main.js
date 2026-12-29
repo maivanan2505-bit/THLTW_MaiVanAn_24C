@@ -476,8 +476,9 @@ async function init() {
     state.page = 'products'
     if (!state.token) return loginView()
     renderShell()
+    await loadData()
     openEditor('products')
-    return loadData()
+    return
   }
   const route = path.match(/^\/admin(?:\/([^/]+))?$/)
   if (route?.[1] && config[route[1]]) state.page = route[1]
